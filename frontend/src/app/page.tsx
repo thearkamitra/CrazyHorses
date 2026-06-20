@@ -144,9 +144,9 @@ export default function LandingPage() {
             <div className="p-5 bg-zinc-900/10 border border-zinc-900 rounded-2xl flex gap-3.5 hover:border-zinc-800 transition-colors">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-sm font-bold text-zinc-200 mb-1.5">Interactive Client Speech Simulator</h4>
+                <h4 className="text-sm font-bold text-zinc-200 mb-1.5">Interactive Client Chat Terminal</h4>
                 <p className="text-xs text-zinc-500 leading-relaxed">
-                  Engage in a live verbal conversation with the AI-Client directly in Safari. Test scenarios with voice inputs or simulated presets and hear response syntheses immediately.
+                  Engage in a live command terminal conversation with the AI-Client. Test scenarios with direct text inputs and receive instant compliance strategy adjustments.
                 </p>
               </div>
             </div>
@@ -215,7 +215,7 @@ export default function LandingPage() {
             Ready to scale your relationship management?
           </h3>
           <p className="text-xs text-zinc-500 max-w-md mx-auto mb-8 leading-relaxed">
-            Launch the workbench to interact with the simulated client profiles using your mic or simulated prompt injections.
+            Launch the workbench to interact with client profiles using the real-time compliance chat terminal.
           </p>
           <Link 
             href="/dashboard"
@@ -232,7 +232,7 @@ export default function LandingPage() {
       <footer className="px-8 py-6 border-t border-zinc-900 text-center text-[10px] text-zinc-600 bg-zinc-950 flex items-center justify-between z-10">
         <span>© 2026 Chiron Advisory. Developed for next-generation relationship managers.</span>
         <span className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5"><Mic className="w-3.5 h-3.5" /> Speech Synthesis Active</span>
+          <span className="flex items-center gap-1.5"><Layers className="w-3.5 h-3.5" /> Client DNA Active</span>
         </span>
       </footer>
 

@@ -17,36 +17,7 @@ interface ClientSummary {
   background: string;
 }
 
-const DEFAULT_CLIENTS: ClientSummary[] = [
-  {
-    client_id: "schneider",
-    name: "Dr. Beat Schneider",
-    risk_profile: "Balanced",
-    esg_focus: "Medium",
-    background: "Former executive at a Swiss pharma enterprise.",
-  },
-  {
-    client_id: "huber",
-    name: "Thomas Huber",
-    risk_profile: "Growth",
-    esg_focus: "High ESG",
-    background: "Tech entrepreneur with a passion for sustainability.",
-  },
-  {
-    client_id: "raeber",
-    name: "Renate Räber",
-    risk_profile: "Balanced",
-    esg_focus: "Standard",
-    background: "Retired corporate CFO focused on compliance.",
-  },
-  {
-    client_id: "ammann",
-    name: "Hans Ammann",
-    risk_profile: "Growth",
-    esg_focus: "Low Focus",
-    background: "Retired hardware engineer and AI believer.",
-  },
-];
+const DEFAULT_CLIENTS: ClientSummary[] = [];
 
 export default function Dashboard() {
   const [clients, setClients] = useState<ClientSummary[]>(DEFAULT_CLIENTS);
@@ -147,58 +118,65 @@ export default function Dashboard() {
             <Users className="w-3.5 h-3.5" /> Select Active Client Relationship
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {clients.map((client) => {
-              const isActive = client.client_id === activeClientId;
-              const hasAlert = agentState?.client_id === client.client_id && agentState.active_alerts.length > 0;
+            {clients.length === 0 ? (
+              <div className="col-span-4 p-6 rounded-2xl border border-red-500/20 bg-red-500/5 text-red-400 text-sm flex items-center gap-3">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
+                <span>Could not connect to the wealth advisory backend database. Please ensure the backend server is running at http://127.0.0.1:8000.</span>
+              </div>
+            ) : (
+              clients.map((client) => {
+                const isActive = client.client_id === activeClientId;
+                const hasAlert = agentState?.client_id === client.client_id && agentState.active_alerts.length > 0;
 
-              return (
-                <button
-                  key={client.client_id}
-                  onClick={() => setActiveClientId(client.client_id)}
-                  className={`flex flex-col text-left p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group ${
-                    isActive
-                      ? "bg-zinc-900 border-zinc-600/30 shadow-lg"
-                      : "bg-zinc-950/40 border-zinc-900 hover:border-zinc-800 hover:bg-zinc-900/10"
-                  }`}
-                >
-                  {/* Subtle active glow indicator */}
-                  {isActive && (
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-200" />
-                  )}
-
-                  <div className="flex items-start justify-between w-full mb-2">
-                    <span className={`text-sm font-bold transition-colors ${isActive ? "text-white" : "text-zinc-300 group-hover:text-white"}`}>
-                      {client.name}
-                    </span>
-                    
-                    {/* Urgency Alert badge */}
-                    {hasAlert ? (
-                      <span className="flex h-2 w-2 relative">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-                      </span>
-                    ) : (
-                      isActive && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      )
+                return (
+                  <button
+                    key={client.client_id}
+                    onClick={() => setActiveClientId(client.client_id)}
+                    className={`flex flex-col text-left p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group ${
+                      isActive
+                        ? "bg-zinc-900 border-zinc-600/30 shadow-lg"
+                        : "bg-zinc-950/40 border-zinc-900 hover:border-zinc-800 hover:bg-zinc-900/10"
+                    }`}
+                  >
+                    {/* Subtle active glow indicator */}
+                    {isActive && (
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-200" />
                     )}
-                  </div>
 
-                  <p className="text-[10px] text-zinc-500 leading-relaxed truncate w-full mb-2">
-                    {client.background}
-                  </p>
+                    <div className="flex items-start justify-between w-full mb-2">
+                      <span className={`text-sm font-bold transition-colors ${isActive ? "text-white" : "text-zinc-300 group-hover:text-white"}`}>
+                        {client.name}
+                      </span>
+                      
+                      {/* Urgency Alert badge */}
+                      {hasAlert ? (
+                        <span className="flex h-2 w-2 relative">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                        </span>
+                      ) : (
+                        isActive && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        )
+                      )}
+                    </div>
 
-                  <div className="flex items-center gap-2 mt-auto">
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 font-semibold border border-zinc-800">
-                      {client.risk_profile}
-                    </span>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 font-semibold border border-zinc-800">
-                      {client.esg_focus}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+                    <p className="text-[10px] text-zinc-500 leading-relaxed truncate w-full mb-2">
+                      {client.background}
+                    </p>
+
+                    <div className="flex items-center gap-2 mt-auto">
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 font-semibold border border-zinc-800">
+                        {client.risk_profile}
+                      </span>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 font-semibold border border-zinc-800">
+                        {client.esg_focus}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>
       </section>
@@ -242,7 +220,7 @@ export default function Dashboard() {
       <footer className="border-t border-zinc-900 py-3.5 px-6 text-center text-[10px] text-zinc-600 bg-zinc-950 flex items-center justify-between">
         <span>© 2026 Chiron Wealth Systems. Client values aligned under bank investment mandates.</span>
         <span className="flex items-center gap-1">
-          Speech Engine: <strong className="text-zinc-500">Local (WhisperX / Simulation)</strong>
+          Voice Engine: <strong className="text-zinc-500">Disabled (Terminal Mode)</strong>
         </span>
       </footer>
     </div>
