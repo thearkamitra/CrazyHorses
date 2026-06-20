@@ -8,14 +8,12 @@ dependencies = [
     "fastapi==0.111.0",
     "uvicorn==0.30.1",
     "websockets==12.0",
-    "langgraph==0.0.60",
-    "langchain-core==0.2.9",
+    "langgraph>=0.2.0",
+    "langchain-core>=0.3.0",
     "numpy>=2.1.0",
-    "soundfile>=0.13.1",
-    "scipy>=1.15.1",
-    "torch>=2.0.0",
-    "torchaudio>=2.0.0",
-    "whisperx @ git+https://github.com/m-bain/whisperx.git",
+    "openpyxl",
+    "soundfile",
+    "sqlalchemy",
 ]
 
 [build-system]

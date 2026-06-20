@@ -25,4 +25,7 @@ frontend/build/
 .vscode/
 .idea/
 .gemini/
-# external_codebase/
+external_codebase/
+
+research/
+backend/.venv/

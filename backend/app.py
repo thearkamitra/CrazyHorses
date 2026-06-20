@@ -26,6 +26,9 @@ app.add_middleware(
 # In a real app, this would be backed by Redis or SQLite
 sessions: Dict[str, AgentWorkflowState] = {}
 
+from database import SessionLocal, Client, PortfolioPosition
+from agents import get_or_build_client_dna
+
 class ClientResponse(BaseModel):
     client_id: str
     name: str
@@ -37,35 +40,76 @@ class ClientResponse(BaseModel):
 def get_clients() -> List[ClientResponse]:
     """Returns a list of available client personas."""
     try:
-        dir_path = os.path.dirname(os.path.abspath(__file__))
-        json_path = os.path.join(dir_path, "crm_data.json")
-        with open(json_path, "r") as f:
-            data = json.load(f)
+        session = SessionLocal()
+        db_clients = session.query(Client).all()
         
-        return [
-            ClientResponse(
-                client_id=cid,
-                name=info.get("name", ""),
-                risk_profile=info.get("risk_profile", ""),
-                esg_focus=info.get("esg_focus", ""),
-                background=info.get("background", "")
+        responses = []
+        for c in db_clients:
+            dna = get_or_build_client_dna(c.id)
+            responses.append(
+                ClientResponse(
+                    client_id=c.id,
+                    name=c.name,
+                    risk_profile=c.investment_mandate,
+                    esg_focus=dna.get("restricted_esg", ["Standard"])[0] if dna.get("restricted_esg") else "Standard",
+                    background=dna.get("background", "")
+                )
             )
-            for cid, info in data.items()
-        ]
+        session.close()
+        return responses
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/client/{client_id}")
 def get_client_details(client_id: str) -> Dict[str, Any]:
     """Returns full CRM and portfolio details for a specific client."""
-    dir_path = os.path.dirname(os.path.abspath(__file__))
-    json_path = os.path.join(dir_path, "crm_data.json")
     try:
-        with open(json_path, "r") as f:
-            data = json.load(f)
-        if client_id not in data:
+        session = SessionLocal()
+        client = session.query(Client).filter(Client.id == client_id).first()
+        if not client:
+            session.close()
             raise HTTPException(status_code=404, detail="Client not found")
-        return data[client_id]
+            
+        # Get portfolio totals
+        db_positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all()
+        total_value = sum(pos.current_value_chf for pos in db_positions)
+        session.close()
+        
+        # Run workflow to build and update session state
+        state = run_workflow(client_id, clear=False)
+        
+        conflict_stock = ""
+        recommended_replacement = ""
+        replacement_name = ""
+        reason = ""
+        
+        if state.get("proposed_swaps"):
+            swap = state["proposed_swaps"][0]
+            conflict_stock = swap.get("conflict_stock", "")
+            recommended_replacement = swap.get("recommended_replacement", "")
+            replacement_name = swap.get("replacement_name", "")
+            reason = swap.get("reason", "")
+            
+        return {
+            "client_id": client_id,
+            "name": client.name,
+            "risk_profile": client.investment_mandate,
+            "esg_focus": "High ESG" if client_id == "huber" else "Medium" if client_id == "schneider" else "Standard",
+            "mandate_rules": state["crm_dna"].get("mandate_rules", []),
+            "background": state["crm_dna"].get("background", ""),
+            "active_alerts": state.get("active_alerts", []),
+            "portfolio": {
+                "total_value_chf": int(total_value),
+                "holdings": state.get("portfolio_holdings", [])
+            },
+            "proposed_swap": {
+                "conflict_stock": conflict_stock,
+                "recommended_replacement": recommended_replacement,
+                "replacement_name": replacement_name,
+                "reason": reason,
+                "narratives": state.get("generated_narratives", {})
+            }
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

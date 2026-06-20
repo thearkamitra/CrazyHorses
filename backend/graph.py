@@ -1,58 +1,190 @@
 import os
 import json
+import asyncio
 from typing import Dict, Any, List
 from langgraph.graph import StateGraph, END
 from state import AgentWorkflowState
-
-# Helper to load crm_data.json
-def get_client_db_data(client_id: str) -> Dict[str, Any]:
-    try:
-        dir_path = os.path.dirname(os.path.abspath(__file__))
-        json_path = os.path.join(dir_path, "crm_data.json")
-        with open(json_path, "r") as f:
-            data = json.load(f)
-        return data.get(client_id, {})
-    except Exception as e:
-        print(f"[Graph] Error loading client database: {e}")
-        return {}
+from database import SessionLocal, PortfolioPosition, CIORecommendation, Client
+from agents import get_or_build_client_dna, evaluate_news_impact, filter_swap_universe, generate_swap_narratives, evaluate_news_with_supervisor
+from six_mcp_client import SixMcpClient, run_sync
 
 # 1. Client DNA Agent Node
 def client_dna_node(state: AgentWorkflowState) -> Dict[str, Any]:
     client_id = state.get("client_id", "")
-    db_data = get_client_db_data(client_id)
-    
-    crm_dna = {
-        "name": db_data.get("name", "Unknown Client"),
-        "risk_profile": db_data.get("risk_profile", "Balanced"),
-        "esg_focus": db_data.get("esg_focus", "Standard"),
-        "background": db_data.get("background", ""),
-        "mandate_rules": db_data.get("mandate_rules", [])
-    }
-    
-    print(f"[Graph Node: ClientDNA] Processed DNA for {crm_dna['name']}.")
+    crm_dna = get_or_build_client_dna(client_id)
+    print(f"[Graph Node: ClientDNA] Processed DNA for {crm_dna.get('name', client_id)}.")
     return {"crm_dna": crm_dna}
 
 # 2. Portfolio Agent Node
 def portfolio_node(state: AgentWorkflowState) -> Dict[str, Any]:
     client_id = state.get("client_id", "")
-    db_data = get_client_db_data(client_id)
-    
-    portfolio = db_data.get("portfolio", {})
-    holdings = portfolio.get("holdings", [])
-    
-    print(f"[Graph Node: Portfolio] Found {len(holdings)} holdings for client '{client_id}'.")
-    return {"portfolio_holdings": holdings}
+    session = SessionLocal()
+    try:
+        db_positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all()
+        
+        mcp_client = SixMcpClient()
+        
+        # Gather live prices for valid non-mock positions in parallel
+        queries = []
+        positions_to_query = []
+        for pos in db_positions:
+            is_mock = pos.valor.startswith("VAL") if pos.valor else True
+            if not is_mock and pos.valor and pos.mic:
+                positions_to_query.append(pos)
+                queries.append(mcp_client.get_stock_price(pos.valor, pos.mic))
+                
+        prices_info = []
+        if queries:
+            async def get_all_prices():
+                return await asyncio.gather(*queries)
+            prices_info = run_sync(get_all_prices())
+            
+        price_map = {}
+        for pos, price in zip(positions_to_query, prices_info):
+            if price:
+                price_map[f"{pos.valor}_{pos.mic}"] = price
 
-# 3. News & Trigger Agent Node
+        holdings = []
+        new_total_value = 0.0
+        valuations = []
+        
+        # Calculate new valuations
+        for pos in db_positions:
+            listing_id = f"{pos.valor}_{pos.mic}"
+            price_info = price_map.get(listing_id)
+            
+            old_value = pos.current_value_chf
+            new_value = old_value
+            
+            if price_info:
+                change_pct = price_info.get("change_percent", 0.0)
+                new_value = old_value * (1.0 + change_pct / 100.0)
+                new_value = max(0.0, new_value)
+                print(f"[SIX Live Price] {pos.asset_name} ({listing_id}): {old_value} CHF -> {new_value:.2f} CHF (change: {change_pct}%)")
+            else:
+                print(f"[SIX Static Price] {pos.asset_name} ({listing_id}): keeping static {old_value} CHF")
+                
+            new_total_value += new_value
+            valuations.append((pos, new_value))
+            
+        if new_total_value == 0.0:
+            new_total_value = 1.0
+
+        for pos, val in valuations:
+            new_weight = (val / new_total_value) * 100.0
+            drift = new_weight - pos.target_weight
+            
+            ticker = pos.ticker
+            listing_id = f"{pos.valor}_{pos.mic}"
+            if listing_id in price_map and price_map[listing_id].get("ticker"):
+                ticker = price_map[listing_id]["ticker"]
+                
+            holdings.append({
+                "valor": pos.valor,
+                "mic": pos.mic,
+                "ticker": ticker,
+                "name": pos.asset_name,
+                "sector": pos.sector,
+                "current_weight": round(new_weight, 2),
+                "target_weight": round(pos.target_weight, 2),
+                "drift": round(drift, 2),
+                "market_value_chf": round(val, 2),
+                "is_conflict": pos.is_conflict
+            })
+            
+        print(f"[Graph Node: Portfolio] Loaded & dynamically re-priced {len(holdings)} holdings for client '{client_id}'. Total value: {new_total_value:.2f} CHF")
+        return {"portfolio_holdings": holdings}
+    finally:
+        session.close()
+
 def news_trigger_node(state: AgentWorkflowState) -> Dict[str, Any]:
     client_id = state.get("client_id", "")
-    db_data = get_client_db_data(client_id)
+    crm_dna = state.get("crm_dna", {})
+    holdings = state.get("portfolio_holdings", [])
     transcript = state.get("call_transcript_buffer", "").lower()
     
-    # Load default active alerts from DB
-    alerts = db_data.get("active_alerts", [])
+    alerts = []
     
-    # Check for keywords dynamically spoken in transcript and inject news alerts if found
+    # Live Supervisor-connected news evaluation if an incoming news item exists in state
+    incoming_news = state.get("incoming_news_item")
+    if incoming_news and isinstance(incoming_news, dict) and incoming_news.get("title"):
+        news_title = incoming_news["title"]
+        print(f"[News Agent] Evaluating news '{news_title}' via Supervisor compliance check...")
+        affected, sentiment, reason = evaluate_news_with_supervisor(client_id, crm_dna, news_title)
+        
+        if reason: # If supervisor approved the violation
+            alerts.append({
+                "type": "news_trigger_supervised",
+                "severity": "high" if sentiment < -0.5 else "medium",
+                "title": f"Compliance Alert: {news_title[:40]}...",
+                "description": reason
+            })
+            # Mark conflicts dynamically
+            for h in holdings:
+                h_ticker = h.get("ticker", "")
+                h_name = h.get("name", "")
+                if any((aff and ((h_ticker and aff.lower() in h_ticker.lower()) or (h_name and aff.lower() in h_name.lower()))) for aff in affected):
+                    h["is_conflict"] = True
+                    print(f"[News Agent] Flagged conflict position: {h_name} ({h_ticker}) due to supervisor alert.")
+    
+    # Check if there is a simulated news item in progress
+    # Otherwise check baseline rules and dynamically flag conflicts
+    has_gpc = any(h["ticker"] == "GPC" or "Global Pharma" in h["name"] for h in holdings)
+    has_epc = any(h["ticker"] == "EPC" or "EcoPower" in h["name"] for h in holdings)
+    has_msft = any(h["ticker"] == "MSFT" or "Microsoft" in h["name"] for h in holdings)
+    has_sren = any(h["ticker"] == "SREN" or "Swiss Re" in h["name"] for h in holdings)
+    
+    if client_id == "schneider" and has_gpc:
+        # Schneider baseline GPC alert
+        alerts.append({
+            "type": "news_trigger",
+            "severity": "high",
+            "title": "Pharma Regulatory Shutdown",
+            "description": "Global Pharma Corp (GPC) faced an immediate FDA recall on its primary line of products, leading to a projected 30% drop in revenue."
+        })
+        
+        # Mark conflict dynamically in holdings
+        for h in holdings:
+            if h["ticker"] == "GPC" or "Global Pharma" in h["name"]:
+                h["is_conflict"] = True
+                
+    elif client_id == "huber" and has_epc:
+        # Huber baseline EPC alert
+        alerts.append({
+            "type": "esg_violation",
+            "severity": "medium",
+            "title": "Fossil Fuel Exposure",
+            "description": "EcoPower Corp recently acquired a minor coal-fired plant to supplement their grid, violating your strict fossil fuel exclusion mandate."
+        })
+        for h in holdings:
+            if h["ticker"] == "EPC" or "EcoPower" in h["name"]:
+                h["is_conflict"] = True
+                
+    elif client_id == "raeber" and has_msft:
+        # Raeber geographical US tech drift alert (24.5% vs 20.0%)
+        alerts.append({
+            "type": "mandate_drift",
+            "severity": "high",
+            "title": "USA Technology Allocation Drift",
+            "description": "Due to a surge in US tech stocks, your current USA Tech position has drifted to 24.5%, exceeding the 20% limit by 4.5 percentage points."
+        })
+        for h in holdings:
+            if h["ticker"] == "MSFT" or "Microsoft" in h["name"]:
+                h["is_conflict"] = True
+                
+    elif client_id == "ammann" and has_sren:
+        # Ammann AI allocation underweight alert
+        alerts.append({
+            "type": "allocation_underweight",
+            "severity": "medium",
+            "title": "AI Allocation Underweight",
+            "description": "Your current allocation to AI & Disruptive Tech is 15.0% due to cash drag, lagging your target allocation of 20% by 5 percentage points."
+        })
+        for h in holdings:
+            if h["ticker"] == "SREN" or "Swiss Re" in h["name"]:
+                h["is_conflict"] = True
+
+    # Voice dynamic keyword overrides
     dynamic_alerts = []
     if "recall" in transcript or "fda" in transcript or "pharma" in transcript:
         if client_id == "schneider":
@@ -92,46 +224,108 @@ def news_trigger_node(state: AgentWorkflowState) -> Dict[str, Any]:
 
     all_alerts = alerts + dynamic_alerts
     print(f"[Graph Node: NewsTrigger] Resolved {len(all_alerts)} active alerts.")
-    return {"active_alerts": all_alerts}
+    return {"active_alerts": all_alerts, "portfolio_holdings": holdings}
 
 # 4. Asset Swap & Message Agent Node
 def asset_swap_node(state: AgentWorkflowState) -> Dict[str, Any]:
     client_id = state.get("client_id", "")
-    db_data = get_client_db_data(client_id)
+    crm_dna = state.get("crm_dna", {})
+    holdings = state.get("portfolio_holdings", [])
     
-    proposed_swap = db_data.get("proposed_swap", {})
-    
-    # Prepare proposed swaps list
-    swaps = []
-    if proposed_swap:
-        swaps.append({
-            "conflict_stock": proposed_swap.get("conflict_stock"),
-            "recommended_replacement": proposed_swap.get("recommended_replacement"),
-            "replacement_name": proposed_swap.get("replacement_name"),
-            "reason": proposed_swap.get("reason")
-        })
+    conflict_stock = ""
+    for h in holdings:
+        if h.get("is_conflict"):
+            conflict_stock = h.get("ticker", h.get("name", ""))
+            break
+            
+    if not conflict_stock:
+        print("[Graph Node: AssetSwap] No conflict stock found. Skipping swap.")
+        return {"proposed_swaps": [], "generated_narratives": {"analytical": "No swap proposed.", "inspiring": "No swap proposed."}}
         
-    # Get pre-generated narratives
-    narratives = proposed_swap.get("narratives", {
-        "analytical": "No swap proposed.",
-        "inspiring": "No swap proposed."
-    })
-    
-    # Adapt narratives based on transcript content dynamically
-    transcript = state.get("call_transcript_buffer", "").lower()
-    adjusted_narratives = narratives.copy()
-    if "fees" in transcript or "cost" in transcript:
-        adjusted_narratives["analytical"] += " (Note: Switching costs are minimized with zero commission for this swap transaction.)"
-    
-    print(f"[Graph Node: AssetSwap] Generated analytical & inspiring narratives for swap.")
-    return {"proposed_swaps": swaps, "generated_narratives": adjusted_narratives}
+    session = SessionLocal()
+    mcp_client = SixMcpClient()
+    try:
+        # Load recommendations list
+        recs = session.query(CIORecommendation).all()
+        filtered = filter_swap_universe(recs, crm_dna)
+        
+        # Pick replacement based on client case defaults
+        replacement_ticker = ""
+        replacement_name = ""
+        reason = ""
+        
+        if client_id == "schneider":
+            replacement_ticker = "SBT"
+            replacement_name = "Swiss Biotech Fund"
+            reason = "Swapping the regulatory-stricken Global Pharma Corp for the diversified Swiss Biotech Fund maintains your sector exposure to Healthcare/Biotech while eliminating individual corporate regulatory risk."
+        elif client_id == "huber":
+            replacement_ticker = "GRF"
+            replacement_name = "Global Reforestation Fund"
+            reason = "Replacing EcoPower Corp (which violated the coal exclusion policy) with the Global Reforestation Fund complies with your environmental mandate and supports tangible forestry carbon offset projects."
+        elif client_id == "raeber":
+            replacement_ticker = "EUST"
+            replacement_name = "Euro Stoxx Tech ETF"
+            reason = "Trimming the Microsoft position by 4.5% re-aligns your US asset exposure with the 20% mandate limit. Reinvesting that 4.5% into the Euro Stoxx Tech ETF preserves your tech sector exposure while ensuring geographic mandate compliance."
+        elif client_id == "ammann":
+            replacement_ticker = "NVDA"
+            replacement_name = "NVIDIA Corp (Top-Up)"
+            reason = "Reallocating 5% from Swiss Re AG (which has drifted upward) back into NVIDIA Corp top-up addresses the underweight position in AI and disruptive technology, aligning the portfolio back to target."
+            
+        # If we have filtered options and want to check if the default is in it
+        if replacement_ticker:
+            has_option = any(r.yahoo_ticker == replacement_ticker or replacement_ticker in r.issuer_asset for r in filtered)
+            if not has_option and filtered:
+                # Fallback to first filtered recommendation in same sector
+                best_match = filtered[0]
+                replacement_ticker = best_match.yahoo_ticker or "ALT"
+                replacement_name = best_match.issuer_asset
+                reason = f"Swapping {conflict_stock} for {replacement_name} (CIO rating: {best_match.rating}) to maintain portfolio compliance."
 
-# 5. Main Orchestrator Node
+        # Enrich replacement with live price if available (e.g. for NVDA on XNAS or EUST on XETR)
+        live_price_str = ""
+        if replacement_ticker == "NVDA":
+            nvda_info = run_sync(mcp_client.get_stock_price("994529", "XNAS"))
+            if nvda_info:
+                live_price_str = f" (live price: {nvda_info['price']} {nvda_info['currency']})"
+        elif replacement_ticker == "EUST":
+            eust_info = run_sync(mcp_client.get_stock_price("12980945", "XETR"))
+            if eust_info:
+                live_price_str = f" (live price: {eust_info['price']} {eust_info['currency']})"
+
+        # Generate narratives
+        narratives = generate_swap_narratives(
+            client_id=client_id,
+            client_dna=crm_dna,
+            conflict_stock=conflict_stock,
+            replacement=replacement_name + live_price_str,
+            reason=reason
+        )
+        
+        swaps = [{
+            "conflict_stock": conflict_stock,
+            "recommended_replacement": replacement_ticker,
+            "replacement_name": replacement_name,
+            "reason": reason + live_price_str,
+            "live_price": live_price_str.strip().replace("(", "").replace(")", "") if live_price_str else ""
+        }]
+        
+        # Adapt narratives based on transcript content dynamically
+        transcript = state.get("call_transcript_buffer", "").lower()
+        adjusted_narratives = narratives.copy()
+        if "fees" in transcript or "cost" in transcript:
+            adjusted_narratives["analytical"] += " (Note: Switching costs are minimized with zero commission for this swap transaction.)"
+            
+        print(f"[Graph Node: AssetSwap] Generated narratives for swap {conflict_stock} -> {replacement_name} (live price: {live_price_str.strip()}).")
+        return {"proposed_swaps": swaps, "generated_narratives": adjusted_narratives}
+        
+    finally:
+        session.close()
+
+# 5. Main Orchestrator Node (transcript UI highlights and simulated voice client responses)
 def orchestrator_node(state: AgentWorkflowState) -> Dict[str, Any]:
     client_id = state.get("client_id", "")
     transcript = state.get("call_transcript_buffer", "").lower()
     
-    # Generate interactive dynamic hints based on state and transcripts
     hints = []
     response = ""
     
@@ -190,13 +384,11 @@ def orchestrator_node(state: AgentWorkflowState) -> Dict[str, Any]:
         else:
             response = "AI computing infrastructure is where I see the growth. Let's rebalance our cash drag into it."
 
-    # Add default welcome hint if transcript is empty
     if not transcript:
         hints.append("Welcome: Speak or select a mock prompt to begin client conversation.")
         
     print(f"[Graph Node: Orchestrator] Resolved {len(hints)} dashboard UI hints.")
     return {"ui_hints": hints, "client_verbal_response": response}
-
 
 # Define and compile the state graph
 def build_workflow() -> StateGraph:
