@@ -5,6 +5,7 @@ import { useAudioRecorder } from "../../hooks/useAudioRecorder";
 import ClientDNA from "../../components/ClientDNA";
 import PortfolioSwap from "../../components/PortfolioSwap";
 import NarrativeComposer from "../../components/NarrativeComposer";
+import ChatTerminal from "../../components/ChatTerminal";
 import { LayoutDashboard, Users, RefreshCw, Layers, ArrowLeft, Newspaper } from "lucide-react";
 import Link from "next/link";
 
@@ -37,7 +38,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
 
   // Initialize state synchronization hook
-  const { agentState, resetState } = useAudioRecorder(activeClientId);
+  const { agentState, resetState, sendTextMessage, simulateNews, loadClientState } = useAudioRecorder(activeClientId);
 
   // Attempt to fetch clients from backend REST endpoint, fallback to defaults if fails
   useEffect(() => {
@@ -60,19 +61,19 @@ export default function Dashboard() {
     fetchClients();
   }, []);
 
-  useEffect(() => {
-    async function fetchNews() {
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/news/recent?limit=5`);
-        if (res.ok) {
-          const data = await res.json();
-          setNewsItems(Array.isArray(data) ? data : []);
-        }
-      } catch (err) {
-        console.warn("[Dashboard] Could not load news feed from backend:", err);
+  const fetchNews = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/news/recent?limit=5`);
+      if (res.ok) {
+        const data = await res.json();
+        setNewsItems(Array.isArray(data) ? data : []);
       }
+    } catch (err) {
+      console.warn("[Dashboard] Could not load news feed from backend:", err);
     }
+  };
 
+  useEffect(() => {
     fetchNews();
   }, []);
 
@@ -84,6 +85,11 @@ export default function Dashboard() {
 
   const handleResetSession = async () => {
     await resetState();
+  };
+
+  const handleSimulateNews = async (headline: string) => {
+    await simulateNews(headline);
+    await fetchNews(); // refresh live feed list too
   };
 
   return (
@@ -196,11 +202,42 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {/* Live News Intake Card with simulator */}
       <section className="bg-zinc-900/10 border-b border-zinc-900/60 p-6">
         <div className="max-w-[1600px] mx-auto">
-          <div className="flex items-center gap-2 mb-3.5">
-            <Newspaper className="w-3.5 h-3.5 text-emerald-400" />
-            <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Live News Intake</h2>
+          <div className="flex items-center justify-between gap-4 mb-3.5 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Newspaper className="w-3.5 h-3.5 text-emerald-400" />
+              <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Live News Intake</h2>
+            </div>
+            
+            {/* Headline simulator form */}
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const fd = new FormData(form);
+                const val = fd.get("newsHeadline") as string;
+                if (val && val.trim()) {
+                  handleSimulateNews(val);
+                  form.reset();
+                }
+              }}
+              className="flex items-center gap-2 max-w-lg w-full sm:w-auto"
+            >
+              <input
+                type="text"
+                name="newsHeadline"
+                placeholder="Simulate/Inject breaking news headline..."
+                className="bg-zinc-950 border border-zinc-900 hover:border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-700 outline-none w-full sm:w-80 transition-all font-sans"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-450 text-black font-semibold text-xs rounded-xl cursor-pointer shadow transition-all shrink-0 font-sans"
+              >
+                Audit News
+              </button>
+            </form>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {newsItems.length === 0 ? (
@@ -233,18 +270,21 @@ export default function Dashboard() {
         
         {/* Left Column - CRM DNA & Portfolio Asset Allocation */}
         <div className="flex flex-col gap-6">
-          <div className="h-[360px] xl:h-[320px]">
-            <ClientDNA state={agentState} />
+          <div className="h-[430px] xl:h-[390px]">
+            <ClientDNA state={agentState} onRefresh={loadClientState} />
           </div>
           <div className="flex-1 min-h-[400px]">
             <PortfolioSwap state={agentState} />
           </div>
         </div>
 
-        {/* Right Column - Advisory Narrative Composer */}
+        {/* Right Column - Advisory Narrative Composer & Chat Terminal */}
         <div className="flex flex-col gap-6">
           <div className="flex-1">
             <NarrativeComposer state={agentState} />
+          </div>
+          <div className="flex-1 min-h-[380px]">
+            <ChatTerminal state={agentState} sendTextMessage={sendTextMessage} resetState={resetState} />
           </div>
         </div>
 

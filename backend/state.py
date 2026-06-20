@@ -10,3 +10,4 @@ class AgentWorkflowState(TypedDict):
     call_transcript_buffer: str       # Real-time voice pipeline text feed
     ui_hints: List[str]                # Real-time recommendations pushed to dashboard
     client_verbal_response: str        # Verbal response spoken by the simulated AI-client
+    incoming_news_item: Dict[str, Any] # Breaking news headline triggering compliance check

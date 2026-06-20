@@ -5,7 +5,7 @@ import argparse
 import datetime
 import hashlib
 from sqlalchemy.orm import Session
-from database import SessionLocal, Client, ClientDNA, PortfolioPosition, ProcessedNews
+from database import SessionLocal, Client, ClientDNA, PortfolioPosition, ProcessedNews, ClientStateCache
 from agents import evaluate_news_with_supervisor
 from logger import get_logger
 from news_api import fetch_latest_headlines
@@ -67,6 +67,7 @@ def check_all_clients_compliance(news_headline: str):
                         logger.info(f"Flagged database portfolio conflict: {pos_name} ({pos_ticker})")
                         
                 if flagged_any:
+                    session.query(ClientStateCache).filter(ClientStateCache.client_id == client_id).delete()
                     session.commit()
             else:
                 logger.info(f"[COMPLIANT] Client: {client.name} | No conflicts detected.")
@@ -106,20 +107,16 @@ def main():
     else:
         logger.info("Starting background news agent daemon. Checking news every 2 minutes.")
 
-    last_checked = None
+    last_checked = datetime.datetime.utcnow() - datetime.timedelta(hours=12)
     try:
         while True:
-            # Fetch headlines from NewsAPI when configured, otherwise use mock rotation
+            # Fetch headlines from NewsAPI/EventRegistry
             articles = []
             try:
                 articles = fetch_latest_headlines(since_datetime=last_checked, page_size=20)
-            except Exception:
+            except Exception as e:
+                logger.error(f"Failed to fetch headlines: {e}")
                 articles = []
-
-            if not articles:
-                # Fallback to mock rotation when NewsAPI not configured or fetch failed
-                import random
-                articles = [{"title": random.choice(MOCK_NEWS_FEED), "url": None, "source": "mock", "publishedAt": datetime.datetime.utcnow().isoformat(), "description": None}]
 
             # Process articles (newest to oldest)
             for art in articles:

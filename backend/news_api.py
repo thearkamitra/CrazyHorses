@@ -17,7 +17,7 @@ def fetch_latest_headlines(since_datetime: Optional[datetime.datetime] = None, p
     api_key = os.environ.get("NEWSAPI_KEY")
     custom_url = os.environ.get("NEWSAI_API_URL")
 
-    query = "markets OR finance OR economy OR corporate OR regulatory"
+    query = ["markets", "finance", "economy", "corporate", "regulatory"]
 
     # Prefer EventRegistry if configured — POST to /article/getArticles (newsapi.ai)
     if custom_url and "eventregistry" in custom_url:
@@ -25,7 +25,7 @@ def fetch_latest_headlines(since_datetime: Optional[datetime.datetime] = None, p
         body = {
             'apiKey': api_key,
             'keyword': query,
-            'keywordOper': 'and',
+            'keywordOper': 'or',
             'lang': 'eng',
             'articlesCount': page_size,
             'articlesSortBy': 'date',
@@ -33,6 +33,8 @@ def fetch_latest_headlines(since_datetime: Optional[datetime.datetime] = None, p
             'dataType': ['news'],
             'includeArticleSentiment': True,
         }
+        if since_datetime:
+            body['dateStart'] = since_datetime.date().isoformat()
 
         try:
             resp = httpx.post(url, json=body, timeout=20.0)
@@ -80,7 +82,7 @@ def fetch_latest_headlines(since_datetime: Optional[datetime.datetime] = None, p
         return []
 
     params = {
-        "q": query,
+        "q": " OR ".join(query) if isinstance(query, list) else query,
         "pageSize": page_size,
         "sortBy": "publishedAt",
         "language": "en",

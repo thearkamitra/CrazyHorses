@@ -4,7 +4,8 @@ import json
 import datetime
 import httpx
 import tomllib
-from database import SessionLocal, Client, ClientDNA, PortfolioPosition, CIORecommendation, ProcessedNews
+import hashlib
+from database import SessionLocal, Client, ClientDNA, PortfolioPosition, CIORecommendation, ProcessedNews, NarrativeCache, ClientNewsVerdict
 from logger import get_logger
 
 logger = get_logger("agents")
@@ -176,11 +177,14 @@ def get_or_build_client_dna(client_id):
 def evaluate_news_impact(client_id, dna_profile, news_title):
     session = SessionLocal()
     try:
-        # Check if already processed
-        news_hash = f"{client_id}_{hash(news_title)}"
-        db_news = session.query(ProcessedNews).filter(ProcessedNews.id == news_hash).first()
-        if db_news:
-            return json.loads(db_news.affected_assets), db_news.sentiment_score, db_news.conflict_reason
+        # Check if already processed using stable sha256 hash
+        news_hash = hashlib.sha256(news_title.encode("utf-8")).hexdigest()
+        cached_verdict = session.query(ClientNewsVerdict).filter(
+            ClientNewsVerdict.client_id == client_id,
+            ClientNewsVerdict.news_id == news_hash
+        ).first()
+        if cached_verdict:
+            return json.loads(cached_verdict.affected_assets or "[]"), cached_verdict.sentiment_score, cached_verdict.conflict_reason
             
         system_prompt = PROMPTS.get("news", {}).get("system_prompt", "")
         user_content = f"Client DNA Exclusions:\n- Sectors: {dna_profile.get('restricted_sectors')}\n- ESG Exclusions: {dna_profile.get('restricted_esg')}\nNews Headline: {news_title}"
@@ -218,17 +222,17 @@ def evaluate_news_impact(client_id, dna_profile, news_title):
                         "conflict_reason": "EcoPower Corp acquired a coal plant, violating your strict exclusion of fossil fuel extraction and coal power."
                     }
                     
-        # Save to database
-        db_news = ProcessedNews(
-            id=news_hash,
-            title=news_title,
-            source="Live Feed",
-            timestamp=datetime.datetime.utcnow(),
+        # Save to verdicts table instead of news feed
+        db_verdict = ClientNewsVerdict(
+            client_id=client_id,
+            news_id=news_hash,
+            is_violation=bool(impact.get("is_violation", False)),
             affected_assets=json.dumps(impact.get("affected_assets", [])),
             sentiment_score=impact.get("sentiment_score", 0.0),
-            conflict_reason=impact.get("conflict_reason", "")
+            conflict_reason=impact.get("conflict_reason", ""),
+            updated_at=datetime.datetime.utcnow()
         )
-        session.merge(db_news)
+        session.merge(db_verdict)
         session.commit()
         
         return impact.get("affected_assets", []), impact.get("sentiment_score", 0.0), impact.get("conflict_reason", "")
@@ -290,38 +294,67 @@ FALLBACK_NARRATIVES = {
 }
 
 def generate_swap_narratives(client_id, client_dna, conflict_stock, replacement, reason):
-    system_prompt = PROMPTS.get("swap", {}).get("system_prompt", "")
-    user_content = f"Client Background: {client_dna.get('background')}\nConflict: {conflict_stock}\nReplacement: {replacement}\nReason: {reason}"
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_content}
-    ]
-    
-    res = call_llm(messages, json_mode=True)
-    narratives = None
-    if res:
-        try:
-            narratives = json.loads(res)
-        except Exception:
-            narratives = None
-            
-    if not narratives:
-        narratives = FALLBACK_NARRATIVES.get(client_id, {
-            "analytical": f"We recommend swapping {conflict_stock} for {replacement} because of: {reason}.",
-            "inspiring": f"Align your investments with your purpose by swapping {conflict_stock} for {replacement}."
-        })
+    session = SessionLocal()
+    try:
+        # Check in NarrativeCache first
+        cached = session.query(NarrativeCache).filter(
+            NarrativeCache.client_id == client_id,
+            NarrativeCache.conflict_stock == conflict_stock,
+            NarrativeCache.replacement == replacement
+        ).first()
+        if cached:
+            return {"analytical": cached.analytical, "inspiring": cached.inspiring}
+
+        system_prompt = PROMPTS.get("swap", {}).get("system_prompt", "")
+        user_content = f"Client Background: {client_dna.get('background')}\nConflict: {conflict_stock}\nReplacement: {replacement}\nReason: {reason}"
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content}
+        ]
         
-    return narratives
+        res = call_llm(messages, json_mode=True)
+        narratives = None
+        if res:
+            try:
+                narratives = json.loads(res)
+            except Exception:
+                narratives = None
+                
+        if not narratives:
+            narratives = FALLBACK_NARRATIVES.get(client_id, {
+                "analytical": f"We recommend swapping {conflict_stock} for {replacement} because of: {reason}.",
+                "inspiring": f"Align your investments with your purpose by swapping {conflict_stock} for {replacement}."
+            })
+            
+        # Save to NarrativeCache
+        if narratives:
+            db_narrative = NarrativeCache(
+                client_id=client_id,
+                conflict_stock=conflict_stock,
+                replacement=replacement,
+                analytical=narratives.get("analytical", ""),
+                inspiring=narratives.get("inspiring", ""),
+                updated_at=datetime.datetime.utcnow()
+            )
+            session.merge(db_narrative)
+            session.commit()
+            
+        return narratives
+    finally:
+        session.close()
 
 def evaluate_news_with_supervisor(client_id, dna_profile, news_title):
     """Supervisor-connected news agent. Junior evaluates, Supervisor checks & approves."""
     session = SessionLocal()
     try:
-        # Check if already processed
-        news_hash = f"{client_id}_{hash(news_title)}_supervised"
-        db_news = session.query(ProcessedNews).filter(ProcessedNews.id == news_hash).first()
-        if db_news:
-            return json.loads(db_news.affected_assets), db_news.sentiment_score, db_news.conflict_reason
+        # Check if already processed using stable sha256 hash
+        news_hash = hashlib.sha256(news_title.encode("utf-8")).hexdigest()
+        cached_verdict = session.query(ClientNewsVerdict).filter(
+            ClientNewsVerdict.client_id == client_id,
+            ClientNewsVerdict.news_id == news_hash
+        ).first()
+        if cached_verdict:
+            return json.loads(cached_verdict.affected_assets or "[]"), cached_verdict.sentiment_score, cached_verdict.conflict_reason
             
         # 1. Junior News Agent Call
         news_system = PROMPTS.get("news", {}).get("system_prompt", "")
@@ -408,17 +441,17 @@ def evaluate_news_with_supervisor(client_id, dna_profile, news_title):
             else:
                 logger.info(f"[Supervisor Fallback] No violation detected by junior agent for {client_id}.")
             
-        # Save to database
-        db_news = ProcessedNews(
-            id=news_hash,
-            title=news_title,
-            source="Live Feed (Supervised)",
-            timestamp=datetime.datetime.utcnow(),
+        # Save to verdicts table instead of news feed
+        db_verdict = ClientNewsVerdict(
+            client_id=client_id,
+            news_id=news_hash,
+            is_violation=bool(impact.get("is_violation", False)),
             affected_assets=json.dumps(impact.get("affected_assets", [])),
             sentiment_score=impact.get("sentiment_score", 0.0),
-            conflict_reason=impact.get("conflict_reason", "")
+            conflict_reason=impact.get("conflict_reason", ""),
+            updated_at=datetime.datetime.utcnow()
         )
-        session.merge(db_news)
+        session.merge(db_verdict)
         session.commit()
         
         return impact.get("affected_assets", []), impact.get("sentiment_score", 0.0), impact.get("conflict_reason", "")

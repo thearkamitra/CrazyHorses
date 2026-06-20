@@ -4,7 +4,7 @@ import asyncio
 from typing import Dict, Any, List
 from langgraph.graph import StateGraph, END
 from state import AgentWorkflowState
-from database import SessionLocal, PortfolioPosition, CIORecommendation, Client
+from database import SessionLocal, PortfolioPosition, CIORecommendation, Client, ClientNewsVerdict, ProcessedNews
 from agents import get_or_build_client_dna, evaluate_news_impact, filter_swap_universe, generate_swap_narratives, evaluate_news_with_supervisor
 from six_mcp_client import SixMcpClient, run_sync
 
@@ -126,6 +126,36 @@ def news_trigger_node(state: AgentWorkflowState) -> Dict[str, Any]:
                 if any((aff and ((h_ticker and aff.lower() in h_ticker.lower()) or (h_name and aff.lower() in h_name.lower()))) for aff in affected):
                     h["is_conflict"] = True
                     print(f"[News Agent] Flagged conflict position: {h_name} ({h_ticker}) due to supervisor alert.")
+                    
+    # Also load any previously saved news violations from database verdicts cache
+    session = SessionLocal()
+    try:
+        verdicts = session.query(ClientNewsVerdict).filter(
+            ClientNewsVerdict.client_id == client_id,
+            ClientNewsVerdict.is_violation == True
+        ).all()
+        for v in verdicts:
+            news_item = session.query(ProcessedNews).filter(ProcessedNews.id == v.news_id).first()
+            news_title = news_item.title if news_item else "Compliance Violation"
+            alert_title = f"Compliance Alert: {news_title[:40]}..."
+            if not any(a.get("title") == alert_title for a in alerts):
+                alerts.append({
+                    "type": "news_trigger_supervised",
+                    "severity": "high" if v.sentiment_score < -0.5 else "medium",
+                    "title": alert_title,
+                    "description": v.conflict_reason
+                })
+                # Set dynamic conflict status in holdings
+                affected = json.loads(v.affected_assets or "[]")
+                for h in holdings:
+                    h_ticker = h.get("ticker", "")
+                    h_name = h.get("name", "")
+                    if any((aff and ((h_ticker and aff.lower() in h_ticker.lower()) or (h_name and aff.lower() in h_name.lower()))) for aff in affected):
+                        h["is_conflict"] = True
+    except Exception as e:
+        print(f"Error querying ClientNewsVerdict: {e}")
+    finally:
+        session.close()
     
     # Check if there is a simulated news item in progress
     # Otherwise check baseline rules and dynamically flag conflicts

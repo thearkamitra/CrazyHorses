@@ -84,10 +84,10 @@ async def startup_event():
     asyncio.create_task(preload_all_prices())
 
 # In-memory session state dictionary
-# In a real app, this would be backed by Redis or SQLite
 sessions: Dict[str, AgentWorkflowState] = {}
 
-from database import SessionLocal, Client, PortfolioPosition, ProcessedNews
+import datetime
+from database import SessionLocal, Client, PortfolioPosition, ProcessedNews, ClientStateCache, NarrativeCache, ClientNewsVerdict
 from agents import get_or_build_client_dna
 from profile_update import suggest_profile_update, apply_profile_update
 from six_mcp_client import SixMcpClient
@@ -98,6 +98,53 @@ class ClientResponse(BaseModel):
     risk_profile: str
     esg_focus: str
     background: str
+
+class ChatPayload(BaseModel):
+    message: str
+
+class SimulateNewsPayload(BaseModel):
+    headline: str
+
+def format_client_details(client: Client, state: AgentWorkflowState, total_value: float) -> Dict[str, Any]:
+    conflict_stock = ""
+    recommended_replacement = ""
+    replacement_name = ""
+    reason = ""
+    
+    if state.get("proposed_swaps"):
+        swap = state["proposed_swaps"][0]
+        conflict_stock = swap.get("conflict_stock", "")
+        recommended_replacement = swap.get("recommended_replacement", "")
+        replacement_name = swap.get("replacement_name", "")
+        reason = swap.get("reason", "")
+        
+    # Derive ESG focus dynamically from loaded crm_dna.restricted_esg
+    esg_list = state["crm_dna"].get("restricted_esg", [])
+    esg_focus = esg_list[0] if esg_list else "Standard"
+
+    return {
+        "client_id": client.id,
+        "name": client.name,
+        "risk_profile": client.investment_mandate,
+        "esg_focus": esg_focus,
+        "mandate_rules": state["crm_dna"].get("mandate_rules", []),
+        "background": state["crm_dna"].get("background", ""),
+        "active_alerts": state.get("active_alerts", []),
+        "portfolio": {
+            "total_value_chf": int(total_value),
+            "holdings": state.get("portfolio_holdings", [])
+        },
+        "proposed_swap": {
+            "conflict_stock": conflict_stock,
+            "recommended_replacement": recommended_replacement,
+            "replacement_name": replacement_name,
+            "reason": reason,
+            "narratives": state.get("generated_narratives", {})
+        },
+        "call_transcript_buffer": state.get("call_transcript_buffer", ""),
+        "ui_hints": state.get("ui_hints", []),
+        "client_verbal_response": state.get("client_verbal_response", "")
+    }
 
 @app.get("/api/clients")
 def get_clients() -> List[ClientResponse]:
@@ -128,24 +175,29 @@ def get_recent_news(limit: int = 20) -> List[Dict[str, Any]]:
     """Returns recent processed news rows for the frontend workbench."""
     session = SessionLocal()
     try:
-        rows = session.query(ProcessedNews).order_by(ProcessedNews.timestamp.desc()).limit(limit).all()
-        return [
-            {
-                "id": row.id,
-                "title": row.title,
-                "source": row.source,
-                "timestamp": row.timestamp.isoformat() if row.timestamp else None,
-                "affected_assets": row.affected_assets,
-                "sentiment_score": row.sentiment_score,
-                "conflict_reason": row.conflict_reason,
-            }
-            for row in rows
-        ]
+        rows = session.query(ProcessedNews).order_by(ProcessedNews.timestamp.desc()).all()
+        seen_titles = set()
+        deduped = []
+        for row in rows:
+            if row.title not in seen_titles:
+                seen_titles.add(row.title)
+                deduped.append({
+                    "id": row.id,
+                    "title": row.title,
+                    "source": row.source,
+                    "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+                    "affected_assets": row.affected_assets,
+                    "sentiment_score": row.sentiment_score,
+                    "conflict_reason": row.conflict_reason,
+                })
+                if len(deduped) >= limit:
+                    break
+        return deduped
     finally:
         session.close()
 
 @app.get("/api/client/{client_id}")
-def get_client_details(client_id: str) -> Dict[str, Any]:
+def get_client_details(client_id: str, refresh: bool = False) -> Dict[str, Any]:
     """Returns full CRM and portfolio details for a specific client."""
     try:
         session = SessionLocal()
@@ -160,75 +212,73 @@ def get_client_details(client_id: str) -> Dict[str, Any]:
         session.close()
         
         # Run workflow to build and update session state
-        state = run_workflow(client_id, clear=False)
+        state = run_workflow(client_id, clear=refresh)
         
-        conflict_stock = ""
-        recommended_replacement = ""
-        replacement_name = ""
-        reason = ""
-        
-        if state.get("proposed_swaps"):
-            swap = state["proposed_swaps"][0]
-            conflict_stock = swap.get("conflict_stock", "")
-            recommended_replacement = swap.get("recommended_replacement", "")
-            replacement_name = swap.get("replacement_name", "")
-            reason = swap.get("reason", "")
-            
-        return {
-            "client_id": client_id,
-            "name": client.name,
-            "risk_profile": client.investment_mandate,
-            "esg_focus": "High ESG" if client_id == "huber" else "Medium" if client_id == "schneider" else "Standard",
-            "mandate_rules": state["crm_dna"].get("mandate_rules", []),
-            "background": state["crm_dna"].get("background", ""),
-            "active_alerts": state.get("active_alerts", []),
-            "portfolio": {
-                "total_value_chf": int(total_value),
-                "holdings": state.get("portfolio_holdings", [])
-            },
-            "proposed_swap": {
-                "conflict_stock": conflict_stock,
-                "recommended_replacement": recommended_replacement,
-                "replacement_name": replacement_name,
-                "reason": reason,
-                "narratives": state.get("generated_narratives", {})
-            }
-        }
+        return format_client_details(client, state, total_value)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-def run_workflow(client_id: str, transcript_add: str = "", clear: bool = False) -> AgentWorkflowState:
+def run_workflow(client_id: str, transcript_add: str = "", clear: bool = False, incoming_news_item: Dict[str, Any] = None) -> AgentWorkflowState:
     """Runs the LangGraph state graph for the client and updates session state."""
-    # Retrieve or initialize session state
-    if client_id not in sessions or clear:
-        sessions[client_id] = AgentWorkflowState(
-            client_id=client_id,
-            crm_dna={},
-            portfolio_holdings=[],
-            active_alerts=[],
-            proposed_swaps=[],
-            generated_narratives={},
-            call_transcript_buffer="",
-            ui_hints=[],
-            client_verbal_response=""
-        )
-    
-    state = sessions[client_id]
-    
-    # Update transcript buffer if new content is provided
-    if transcript_add:
-        # Separate entries with a space
-        if state["call_transcript_buffer"]:
-            state["call_transcript_buffer"] += " " + transcript_add
+    session = SessionLocal()
+    try:
+        state = None
+        if client_id in sessions and not clear:
+            state = sessions[client_id]
         else:
-            state["call_transcript_buffer"] = transcript_add
+            cached = session.query(ClientStateCache).filter(ClientStateCache.client_id == client_id).first()
+            if cached and not clear:
+                try:
+                    state = json.loads(cached.state_json)
+                except Exception:
+                    state = None
+                    
+        if state is None:
+            state = AgentWorkflowState(
+                client_id=client_id,
+                crm_dna={},
+                portfolio_holdings=[],
+                active_alerts=[],
+                proposed_swaps=[],
+                generated_narratives={},
+                call_transcript_buffer="",
+                ui_hints=[],
+                client_verbal_response="",
+                incoming_news_item={}
+            )
             
-    # Run through LangGraph
-    new_state = graph_app.invoke(state)
-    
-    # Store updated state back to session
-    sessions[client_id] = new_state
-    return new_state
+        # Update transcript buffer if new content is provided
+        if transcript_add:
+            if state.get("call_transcript_buffer"):
+                state["call_transcript_buffer"] += " " + transcript_add
+            else:
+                state["call_transcript_buffer"] = transcript_add
+                
+        # Set incoming news if provided
+        if incoming_news_item:
+            state["incoming_news_item"] = incoming_news_item
+            
+        needs_graph = clear or bool(transcript_add) or bool(incoming_news_item) or not state.get("crm_dna")
+        
+        if needs_graph:
+            new_state = graph_app.invoke(state)
+            sessions[client_id] = new_state
+            
+            # Persist to database cache
+            db_cache = session.query(ClientStateCache).filter(ClientStateCache.client_id == client_id).first()
+            if not db_cache:
+                db_cache = ClientStateCache(client_id=client_id)
+            db_cache.state_json = json.dumps(new_state)
+            db_cache.updated_at = datetime.datetime.utcnow()
+            session.merge(db_cache)
+            session.commit()
+            
+            return new_state
+        else:
+            sessions[client_id] = state
+            return state
+    finally:
+        session.close()
 
 @app.get("/api/clients/{client_id}/portfolio")
 def get_client_portfolio(client_id: str) -> Dict[str, Any]:
@@ -273,6 +323,14 @@ def suggest_profile(client_id: str, payload: Dict[str, Any]):
 @app.post("/api/profile/apply")
 def apply_profile(client_id: str, payload: Dict[str, Any]):
     updated = apply_profile_update(client_id, payload.get("patch", payload))
+    if updated:
+        # Invalidate ClientStateCache
+        db = SessionLocal()
+        db.query(ClientStateCache).filter(ClientStateCache.client_id == client_id).delete()
+        db.commit()
+        db.close()
+        if client_id in sessions:
+            del sessions[client_id]
     return {"status": "ok" if updated else "error", "updated": updated}
 
 @app.get("/api/health")
@@ -300,5 +358,56 @@ def resolve_instrument(q: str):
 @app.post("/api/client/{client_id}/reset")
 def reset_client_state(client_id: str):
     """Resets the state graph for the given client."""
+    db = SessionLocal()
+    try:
+        db.query(ClientStateCache).filter(ClientStateCache.client_id == client_id).delete()
+        db.query(ClientNewsVerdict).filter(ClientNewsVerdict.client_id == client_id).delete()
+        db.query(NarrativeCache).filter(NarrativeCache.client_id == client_id).delete()
+        positions = db.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all()
+        for pos in positions:
+            pos.is_conflict = False
+        db.commit()
+    finally:
+        db.close()
+        
+    if client_id in sessions:
+        del sessions[client_id]
+        
     run_workflow(client_id, clear=True)
     return {"status": "success", "message": f"State reset for {client_id}"}
+
+@app.post("/api/client/{client_id}/chat")
+def chat_with_client(client_id: str, payload: ChatPayload) -> Dict[str, Any]:
+    session = SessionLocal()
+    try:
+        client = session.query(Client).filter(Client.id == client_id).first()
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        db_positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all()
+        total_value = sum(pos.current_value_chf for pos in db_positions)
+        session.close()
+        
+        # Run workflow with appended transcript message
+        state = run_workflow(client_id, transcript_add=payload.message)
+        
+        return format_client_details(client, state, total_value)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/client/{client_id}/simulate-news")
+def simulate_news(client_id: str, payload: SimulateNewsPayload) -> Dict[str, Any]:
+    session = SessionLocal()
+    try:
+        client = session.query(Client).filter(Client.id == client_id).first()
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        db_positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all()
+        total_value = sum(pos.current_value_chf for pos in db_positions)
+        session.close()
+        
+        # Run workflow with incoming news item
+        state = run_workflow(client_id, incoming_news_item={"title": payload.headline})
+        
+        return format_client_details(client, state, total_value)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

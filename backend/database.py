@@ -80,6 +80,52 @@ class ProcessedNews(Base):
     sentiment_score = Column(Float, default=0.0)
     conflict_reason = Column(Text, nullable=True)
 
+class ClientStateCache(Base):
+    __tablename__ = "client_state_cache"
+    
+    client_id = Column(String, primary_key=True, index=True)
+    state_json = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+class NarrativeCache(Base):
+    __tablename__ = "narrative_caches"
+    
+    client_id = Column(String, primary_key=True, index=True)
+    conflict_stock = Column(String, primary_key=True, index=True)
+    replacement = Column(String, primary_key=True, index=True)
+    analytical = Column(Text, nullable=False)
+    inspiring = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+class ClientComplianceAlert(Base):
+    __tablename__ = "client_compliance_alerts"
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    client_id = Column(String, index=True, nullable=False)
+    news_id = Column(String, index=True, nullable=False)
+    severity = Column(String, nullable=False)
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+
+class ClientNewsVerdict(Base):
+    __tablename__ = "client_news_verdicts"
+    
+    client_id = Column(String, primary_key=True, index=True)
+    news_id = Column(String, primary_key=True, index=True) # sha256 of title
+    is_violation = Column(Boolean, default=False)
+    affected_assets = Column(Text, nullable=True) # JSON serialized list
+    sentiment_score = Column(Float, default=0.0)
+    conflict_reason = Column(Text, nullable=True)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+class SixPriceCache(Base):
+    __tablename__ = "six_price_caches"
+    
+    listing_id = Column(String, primary_key=True, index=True) # e.g. "valor_mic"
+    price_json = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
 def init_db():
     Base.metadata.create_all(bind=engine)
 

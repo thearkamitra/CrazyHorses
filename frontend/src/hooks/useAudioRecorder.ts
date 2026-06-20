@@ -87,7 +87,7 @@ interface BackendClientStateResponse {
   };
 }
 
-function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowState {
+function mapBackendClientState(data: any): AgentWorkflowState {
   return {
     client_id: data.client_id,
     crm_dna: {
@@ -97,7 +97,7 @@ function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowS
       background: data.background || "",
       mandate_rules: Array.isArray(data.mandate_rules) ? data.mandate_rules : [],
     },
-    portfolio_holdings: (data.portfolio?.holdings || []).map((holding) => ({
+    portfolio_holdings: (data.portfolio?.holdings || []).map((holding: any) => ({
       valor: holding.valor || "",
       mic: holding.mic || "",
       ticker: holding.ticker || "",
@@ -121,19 +121,22 @@ function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowS
         ]
       : [],
     generated_narratives: data.proposed_swap?.narratives || {},
-    call_transcript_buffer: "",
-    ui_hints: [],
-    client_verbal_response: "",
+    call_transcript_buffer: data.call_transcript_buffer || "",
+    ui_hints: Array.isArray(data.ui_hints) ? data.ui_hints : [],
+    client_verbal_response: data.client_verbal_response || "",
   };
 }
 
 export function useAudioRecorder(clientId: string) {
   const [agentState, setAgentState] = useState<AgentWorkflowState | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isConnected, setIsConnected] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const loadClientState = async () => {
+  const loadClientState = async (refresh = false) => {
     if (!clientId) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/client/${clientId}`);
+      const res = await fetch(`${API_BASE_URL}/api/client/${clientId}${refresh ? "?refresh=true" : ""}`);
       if (res.ok) {
         const data = await res.json();
         setAgentState(mapBackendClientState(data));
@@ -155,23 +158,59 @@ export function useAudioRecorder(clientId: string) {
         method: "POST",
       });
       if (res.ok) {
-        await loadClientState();
+        await loadClientState(true);
       }
     } catch (err) {
       console.error("[ClientState] Failed to reset client state:", err);
     }
   };
 
+  const sendTextMessage = async (msg: string) => {
+    if (!clientId || !msg.trim()) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/client/${clientId}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAgentState(mapBackendClientState(data));
+      }
+    } catch (err) {
+      console.error("[ClientState] Failed to send chat message:", err);
+    }
+  };
+
+  const simulateNews = async (headline: string) => {
+    if (!clientId || !headline.trim()) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/client/${clientId}/simulate-news`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ headline }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAgentState(mapBackendClientState(data));
+      }
+    } catch (err) {
+      console.error("[ClientState] Failed to simulate news:", err);
+    }
+  };
+
   return {
     agentState,
     resetState,
-    isRecording: false,
-    isConnected: true,
-    latestTranscript: "",
-    errorMsg: "",
-    startRecording: () => {},
-    stopRecording: () => {},
-    sendTextMessage: () => {},
+    isRecording,
+    isConnected,
+    latestTranscript: agentState?.call_transcript_buffer || "",
+    errorMsg,
+    startRecording: () => setIsRecording(true),
+    stopRecording: () => setIsRecording(false),
+    sendTextMessage,
+    simulateNews,
+    loadClientState
   };
 }
 

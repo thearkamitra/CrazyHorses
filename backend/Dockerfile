@@ -10,6 +10,7 @@ WORKDIR /app
 
 # Copy requirements and install packages
 COPY requirements.txt .
+COPY pyproject.toml .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy source code files
