@@ -1,0 +1,28 @@
+# Python virtual environments & compiled files
+backend/venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+
+# Temporary audio files
+*.wav
+*.webm
+*.mp4
+*.ogg
+
+# Node / Next.js
+frontend/node_modules/
+node_modules/
+frontend/.next/
+.next/
+frontend/out/
+frontend/build/
+
+# IDE and OS files
+.DS_Store
+.vscode/
+.idea/
+.gemini/
+# external_codebase/
