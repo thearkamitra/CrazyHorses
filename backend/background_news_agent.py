@@ -3,10 +3,13 @@ import time
 import json
 import argparse
 import datetime
+import hashlib
 from sqlalchemy.orm import Session
 from database import SessionLocal, Client, ClientDNA, PortfolioPosition, ProcessedNews
 from agents import evaluate_news_with_supervisor
 from logger import get_logger
+from news_api import fetch_latest_headlines
+from six_mcp_client import SixMcpClient, run_sync
 
 logger = get_logger("background_news_agent")
 
@@ -75,6 +78,13 @@ def check_all_clients_compliance(news_headline: str):
     finally:
         session.close()
 
+
+def _make_article_id(title: str, published_at: str, url: str | None) -> str:
+    if url:
+        return url
+    key = (title or "") + (published_at or "")
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
 def main():
     parser = argparse.ArgumentParser(description="2-Minute Background News Agent Daemon")
     parser.add_argument("--run-once", action="store_true", help="Run a single compliance audit check and exit")
@@ -92,23 +102,120 @@ def main():
                     os.environ[k.strip()] = v.strip()
 
     if args.run_once:
-        # Run once on a random mock news headline
-        import random
-        headline = random.choice(MOCK_NEWS_FEED)
-        logger.info(f"Running standalone compliance check...")
-        check_all_clients_compliance(headline)
-        return
+        logger.info("Running single fetch from NewsAPI (or mock) and processing new headlines...")
+    else:
+        logger.info("Starting background news agent daemon. Checking news every 2 minutes.")
 
-    logger.info("Starting background news agent daemon. Checking news every 2 minutes.")
-    index = 0
+    last_checked = None
     try:
         while True:
-            # Rotate news headline
-            headline = MOCK_NEWS_FEED[index % len(MOCK_NEWS_FEED)]
-            index += 1
-            
-            check_all_clients_compliance(headline)
-            
+            # Fetch headlines from NewsAPI when configured, otherwise use mock rotation
+            articles = []
+            try:
+                articles = fetch_latest_headlines(since_datetime=last_checked, page_size=20)
+            except Exception:
+                articles = []
+
+            if not articles:
+                # Fallback to mock rotation when NewsAPI not configured or fetch failed
+                import random
+                articles = [{"title": random.choice(MOCK_NEWS_FEED), "url": None, "source": "mock", "publishedAt": datetime.datetime.utcnow().isoformat(), "description": None}]
+
+            # Process articles (newest to oldest)
+            for art in articles:
+                title = art.get("title") or ""
+                url = art.get("url")
+                published = art.get("publishedAt")
+                art_id = _make_article_id(title, published, url)
+
+                session = SessionLocal()
+                try:
+                    existing = session.query(ProcessedNews).filter(ProcessedNews.id == art_id).first()
+                    if existing:
+                        session.close()
+                        continue
+
+                    # Save minimal record to DB
+                    ts = None
+                    try:
+                        if published:
+                            # handle trailing Z
+                            ts = datetime.datetime.fromisoformat(published.replace("Z", "+00:00"))
+                    except Exception:
+                        ts = datetime.datetime.utcnow()
+
+                    db_news = ProcessedNews(
+                        id=art_id,
+                        title=title,
+                        source=art.get("source") or "newsapi",
+                        timestamp=ts,
+                        affected_assets=json.dumps([]),
+                        sentiment_score=0.0,
+                        conflict_reason=""
+                    )
+                    session.merge(db_news)
+                    session.commit()
+                except Exception as e:
+                    logger.error(f"Failed to persist article {art_id}: {e}")
+                    session.rollback()
+                finally:
+                    session.close()
+
+                # Phase 2: Attempt FastMCP / SIX instrument resolution if configured
+                try:
+                    six_token = os.environ.get('SIX_MCP_TOKEN')
+                    if six_token:
+                        try:
+                            client = SixMcpClient()
+                            if client.configured:
+                                # Best-effort synchronous wrapper over async find_instrument
+                                try:
+                                    res = run_sync(client.find_instrument(title, size=5))
+                                except Exception as e:
+                                    logger.error(f"SixMcpClient lookup failed for '{title}': {e}")
+                                    res = []
+
+                                # Extract identifiers (prefer valor, then ticker, then name)
+                                ids = []
+                                for r in (res or []):
+                                    if r.get('valor'):
+                                        ids.append(r.get('valor'))
+                                    elif r.get('ticker'):
+                                        ids.append(r.get('ticker'))
+                                    elif r.get('name'):
+                                        ids.append(r.get('name'))
+
+                                if ids:
+                                    # Update the DB record with resolved assets
+                                    s2 = SessionLocal()
+                                    try:
+                                        rec = s2.query(ProcessedNews).filter(ProcessedNews.id == art_id).first()
+                                        if rec:
+                                            rec.affected_assets = json.dumps(ids)
+                                            s2.commit()
+                                            logger.info(f"Updated processed_news {art_id} with resolved assets: {ids}")
+                                    except Exception as e:
+                                        logger.error(f"Failed to update processed_news with instruments: {e}")
+                                        s2.rollback()
+                                    finally:
+                                        s2.close()
+                        except Exception:
+                            logger.exception("SixMcpClient initialization failed")
+                except Exception as e:
+                    logger.error(f"Error during instrument resolution: {e}")
+
+                # Run compliance check for the headline
+                try:
+                    check_all_clients_compliance(title)
+                except Exception as e:
+                    logger.error(f"Error running compliance check for headline '{title}': {e}")
+
+            # Update last_checked to now to avoid re-fetching the same window
+            last_checked = datetime.datetime.utcnow()
+
+            if args.run_once:
+                break
+
             logger.info("Sleeping for 2 minutes...")
             time.sleep(120)
     except KeyboardInterrupt:
