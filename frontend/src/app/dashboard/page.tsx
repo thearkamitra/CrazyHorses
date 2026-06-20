@@ -4,10 +4,11 @@ import React, { useState, useEffect } from "react";
 import { useAudioRecorder } from "../../hooks/useAudioRecorder";
 import ClientDNA from "../../components/ClientDNA";
 import PortfolioSwap from "../../components/PortfolioSwap";
-import LiveCall from "../../components/LiveCall";
 import NarrativeComposer from "../../components/NarrativeComposer";
-import { LayoutDashboard, Users, RefreshCw, Layers, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, Users, RefreshCw, Layers, ArrowLeft, Newspaper } from "lucide-react";
 import Link from "next/link";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface ClientSummary {
   client_id: string;
@@ -19,30 +20,31 @@ interface ClientSummary {
 
 const DEFAULT_CLIENTS: ClientSummary[] = [];
 
+interface NewsItem {
+  id: string;
+  title: string;
+  source?: string;
+  timestamp?: string;
+  affected_assets?: string;
+  sentiment_score?: number;
+  conflict_reason?: string;
+}
+
 export default function Dashboard() {
   const [clients, setClients] = useState<ClientSummary[]>(DEFAULT_CLIENTS);
+  const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [activeClientId, setActiveClientId] = useState<string>("schneider");
   const [loading, setLoading] = useState(false);
 
-  // Initialize the audio recorder and state synchronization hook
-  const {
-    isRecording,
-    isConnected,
-    agentState,
-    latestTranscript,
-    errorMsg,
-    startRecording,
-    stopRecording,
-    sendTextMessage,
-    resetState,
-  } = useAudioRecorder(activeClientId);
+  // Initialize state synchronization hook
+  const { agentState, resetState } = useAudioRecorder(activeClientId);
 
   // Attempt to fetch clients from backend REST endpoint, fallback to defaults if fails
   useEffect(() => {
     async function fetchClients() {
       setLoading(true);
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/clients");
+        const res = await fetch(`${API_BASE_URL}/api/clients`);
         if (res.ok) {
           const data = await res.json();
           if (data && data.length > 0) {
@@ -58,17 +60,30 @@ export default function Dashboard() {
     fetchClients();
   }, []);
 
-  const handleResetSession = async () => {
-    if (isConnected) {
+  useEffect(() => {
+    async function fetchNews() {
       try {
-        await fetch(`http://127.0.0.1:8000/api/client/${activeClientId}/reset`, {
-          method: "POST",
-        });
+        const res = await fetch(`${API_BASE_URL}/api/news/recent?limit=5`);
+        if (res.ok) {
+          const data = await res.json();
+          setNewsItems(Array.isArray(data) ? data : []);
+        }
       } catch (err) {
-        console.error("[Dashboard] Failed to reset client state:", err);
+        console.warn("[Dashboard] Could not load news feed from backend:", err);
       }
     }
-    resetState();
+
+    fetchNews();
+  }, []);
+
+  useEffect(() => {
+    if (clients.length > 0 && !clients.some((client) => client.client_id === activeClientId)) {
+      setActiveClientId(clients[0].client_id);
+    }
+  }, [clients, activeClientId]);
+
+  const handleResetSession = async () => {
+    await resetState();
   };
 
   return (
@@ -101,7 +116,7 @@ export default function Dashboard() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Reset Call Buffer
+            Reset Client State
           </button>
 
           <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-400">
@@ -181,6 +196,38 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <section className="bg-zinc-900/10 border-b border-zinc-900/60 p-6">
+        <div className="max-w-[1600px] mx-auto">
+          <div className="flex items-center gap-2 mb-3.5">
+            <Newspaper className="w-3.5 h-3.5 text-emerald-400" />
+            <h2 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Live News Intake</h2>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {newsItems.length === 0 ? (
+              <div className="p-4 rounded-2xl border border-zinc-800 bg-zinc-950/40 text-sm text-zinc-500">
+                No recent news has been ingested yet. The backend news agent will populate this feed automatically.
+              </div>
+            ) : (
+              newsItems.map((item) => (
+                <div key={item.id} className="rounded-2xl border border-zinc-800 bg-zinc-950/40 p-4">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500">{item.source || "News"}</span>
+                    <span className="text-[10px] text-zinc-600">{item.timestamp ? new Date(item.timestamp).toLocaleString() : "recent"}</span>
+                  </div>
+                  <p className="text-sm font-semibold text-zinc-200">{item.title}</p>
+                  {item.affected_assets ? (
+                    <p className="mt-2 text-[11px] text-zinc-500">Affected assets: {item.affected_assets}</p>
+                  ) : null}
+                  {item.conflict_reason ? (
+                    <p className="mt-2 text-[11px] text-amber-400">{item.conflict_reason}</p>
+                  ) : null}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Main dashboard content */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto p-6 grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
         
@@ -194,22 +241,9 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Right Column - Voice Processing Streamer & Narrative composer */}
+        {/* Right Column - Advisory Narrative Composer */}
         <div className="flex flex-col gap-6">
-          <div className="flex-1 min-h-[450px]">
-            <LiveCall
-              clientId={activeClientId}
-              isRecording={isRecording}
-              isConnected={isConnected}
-              agentState={agentState}
-              errorMsg={errorMsg}
-              startRecording={startRecording}
-              stopRecording={stopRecording}
-              sendTextMessage={sendTextMessage}
-              resetState={resetState}
-            />
-          </div>
-          <div className="h-[300px] xl:h-[280px]">
+          <div className="flex-1">
             <NarrativeComposer state={agentState} />
           </div>
         </div>
@@ -220,7 +254,7 @@ export default function Dashboard() {
       <footer className="border-t border-zinc-900 py-3.5 px-6 text-center text-[10px] text-zinc-600 bg-zinc-950 flex items-center justify-between">
         <span>© 2026 Chiron Wealth Systems. Client values aligned under bank investment mandates.</span>
         <span className="flex items-center gap-1">
-          Voice Engine: <strong className="text-zinc-500">Disabled (Terminal Mode)</strong>
+          System Mode: <strong className="text-zinc-500">Active Advisory Engine</strong>
         </span>
       </footer>
     </div>

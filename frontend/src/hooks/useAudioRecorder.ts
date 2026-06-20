@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export const VOICE_ENABLED = false;
 
@@ -44,166 +46,132 @@ export interface AgentWorkflowState {
   client_verbal_response: string;
 }
 
+interface BackendClientStateResponse {
+  client_id: string;
+  name: string;
+  risk_profile: string;
+  esg_focus: string;
+  mandate_rules?: string[];
+  background: string;
+  active_alerts?: Array<{
+    type: string;
+    severity: string;
+    title: string;
+    description: string;
+  }>;
+  portfolio?: {
+    total_value_chf?: number;
+    holdings?: Array<{
+      valor?: string;
+      mic?: string;
+      ticker?: string;
+      asset_name?: string;
+      name?: string;
+      sector?: string;
+      current_weight?: number;
+      target_weight?: number;
+      drift?: number;
+      market_value_chf?: number;
+      is_conflict?: boolean;
+    }>;
+  };
+  proposed_swap?: {
+    conflict_stock?: string;
+    recommended_replacement?: string;
+    replacement_name?: string;
+    reason?: string;
+    narratives?: {
+      analytical?: string;
+      inspiring?: string;
+    };
+  };
+}
+
+function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowState {
+  return {
+    client_id: data.client_id,
+    crm_dna: {
+      name: data.name || "",
+      risk_profile: data.risk_profile || "",
+      esg_focus: data.esg_focus || "Standard",
+      background: data.background || "",
+      mandate_rules: Array.isArray(data.mandate_rules) ? data.mandate_rules : [],
+    },
+    portfolio_holdings: (data.portfolio?.holdings || []).map((holding) => ({
+      valor: holding.valor || "",
+      mic: holding.mic || "",
+      ticker: holding.ticker || "",
+      name: holding.name || holding.asset_name || "",
+      sector: holding.sector || "",
+      current_weight: Number(holding.current_weight || 0),
+      target_weight: Number(holding.target_weight || 0),
+      drift: Number(holding.drift || 0),
+      market_value_chf: Number(holding.market_value_chf || 0),
+      is_conflict: Boolean(holding.is_conflict),
+    })),
+    active_alerts: Array.isArray(data.active_alerts) ? data.active_alerts : [],
+    proposed_swaps: data.proposed_swap
+      ? [
+          {
+            conflict_stock: data.proposed_swap.conflict_stock || "",
+            recommended_replacement: data.proposed_swap.recommended_replacement || "",
+            replacement_name: data.proposed_swap.replacement_name || "",
+            reason: data.proposed_swap.reason || "",
+          },
+        ]
+      : [],
+    generated_narratives: data.proposed_swap?.narratives || {},
+    call_transcript_buffer: "",
+    ui_hints: [],
+    client_verbal_response: "",
+  };
+}
+
 export function useAudioRecorder(clientId: string) {
-  const [isRecording, setIsRecording] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
   const [agentState, setAgentState] = useState<AgentWorkflowState | null>(null);
-  const [latestTranscript, setLatestTranscript] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
 
-  const wsRef = useRef<WebSocket | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-
-  // Initialize WebSocket connection
-  useEffect(() => {
+  const loadClientState = async () => {
     if (!clientId) return;
-
-    const wsUrl = `ws://127.0.0.1:8000/api/stream/call/${clientId}`;
-    console.log(`[AudioRecorder] Connecting to ${wsUrl}...`);
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      console.log("[AudioRecorder] WebSocket connection established.");
-      setIsConnected(true);
-      setErrorMsg("");
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === "state_update") {
-          setAgentState(data.state);
-          if (data.transcript) {
-            setLatestTranscript(data.transcript);
-          }
-        } else if (data.type === "stt_failed") {
-          console.warn("[AudioRecorder] STT failed:", data.message);
-          setErrorMsg(data.message);
-        } else if (data.type === "error") {
-          console.error("[AudioRecorder] Error from server:", data.message);
-          setErrorMsg(data.message);
-        }
-      } catch (err) {
-        console.error("[AudioRecorder] Failed to parse WebSocket message:", err);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/client/${clientId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setAgentState(mapBackendClientState(data));
       }
-    };
+    } catch (err) {
+      console.warn("[ClientState] Could not load client state from backend:", err);
+    }
+  };
 
-    ws.onerror = (error) => {
-      console.error("[AudioRecorder] WebSocket error:", error);
-      setErrorMsg("WebSocket connection to advisory backend failed. Please ensure the backend is running at http://127.0.0.1:8000.");
-    };
-
-    ws.onclose = () => {
-      console.log("[AudioRecorder] WebSocket connection closed.");
-      setIsConnected(false);
-      setAgentState(null);
-    };
-
-    return () => {
-      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
-        ws.close();
-      }
-    };
+  // Initialize live state from the REST backend for the selected client
+  useEffect(() => {
+    loadClientState();
   }, [clientId]);
 
-  const startRecording = async () => {
-    if (!VOICE_ENABLED) {
-      setErrorMsg("Voice recording feature is currently disabled.");
-      return;
-    }
-
-    if (!isConnected || !wsRef.current) {
-      setErrorMsg("Cannot record: Not connected to backend server.");
-      return;
-    }
-
+  const resetState = async () => {
+    if (!clientId) return;
     try {
-      setErrorMsg("");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      let options = {};
-      if (MediaRecorder.isTypeSupported("audio/webm")) {
-        options = { mimeType: "audio/webm" };
-      } else if (MediaRecorder.isTypeSupported("audio/ogg")) {
-        options = { mimeType: "audio/ogg" };
-      } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
-        options = { mimeType: "audio/mp4" };
+      const res = await fetch(`${API_BASE_URL}/api/client/${clientId}/reset`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        await loadClientState();
       }
-
-      const mediaRecorder = new MediaRecorder(stream, options);
-      mediaRecorderRef.current = mediaRecorder;
-
-      mediaRecorder.ondataavailable = async (event) => {
-        if (event.data.size > 0 && wsRef.current?.readyState === WebSocket.OPEN) {
-          const arrayBuffer = await event.data.arrayBuffer();
-          wsRef.current.send(arrayBuffer);
-        }
-      };
-
-      mediaRecorder.start(250);
-      setIsRecording(true);
-      console.log("[AudioRecorder] Recording started.");
     } catch (err) {
-      console.error("[AudioRecorder] Failed to start recording:", err);
-      setErrorMsg("Microphone permission denied or device unavailable.");
-    }
-  };
-
-  const stopRecording = () => {
-    if (!VOICE_ENABLED) return;
-    if (!mediaRecorderRef.current || !isRecording) return;
-
-    mediaRecorderRef.current.stop();
-    setIsRecording(false);
-    console.log("[AudioRecorder] Recording stopped.");
-
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-
-    setTimeout(() => {
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: "end_of_speech" }));
-        console.log("[AudioRecorder] Sent end_of_speech signal.");
-      }
-    }, 400);
-  };
-
-  const sendTextMessage = (text: string) => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: "text_input", text }));
-      console.log(`[AudioRecorder] Sent text input: "${text}"`);
-    } else {
-      console.warn(`[AudioRecorder] Cannot send message: Not connected to backend server.`);
-      setErrorMsg("Cannot send message: Not connected to backend server.");
-    }
-  };
-
-  const resetState = () => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: "clear_transcript" }));
-      setLatestTranscript("");
-      setErrorMsg("");
-      console.log("[AudioRecorder] Sent clear_transcript signal.");
-    } else {
-      console.warn("[AudioRecorder] Cannot reset: Not connected to backend server.");
-      setErrorMsg("Cannot reset: Not connected to backend server.");
+      console.error("[ClientState] Failed to reset client state:", err);
     }
   };
 
   return {
-    isRecording,
-    isConnected,
     agentState,
-    latestTranscript,
-    errorMsg,
-    startRecording,
-    stopRecording,
-    sendTextMessage,
     resetState,
+    isRecording: false,
+    isConnected: true,
+    latestTranscript: "",
+    errorMsg: "",
+    startRecording: () => {},
+    stopRecording: () => {},
+    sendTextMessage: () => {},
   };
 }
+

@@ -2,32 +2,95 @@ import os
 import json
 import base64
 import tempfile
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Dict, Any, List
 
 from state import AgentWorkflowState
 from graph import graph_app
-from stt import get_transcriber, HAS_WHISPER
 
 app = FastAPI(title="CrazyHorses Backend API")
 
 # Enable CORS for Next.js frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+@app.on_event("startup")
+async def startup_event():
+    import asyncio
+    from logger import get_logger
+    
+    async def preload_all_prices():
+        from database import SessionLocal, PortfolioPosition
+        from six_mcp_client import SixMcpClient
+        session = SessionLocal()
+        logger = get_logger("startup_preloader")
+        try:
+            # 1. Preload schneider first
+            schneider_positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id == "schneider").all()
+            schneider_listings = set()
+            for pos in schneider_positions:
+                is_mock = pos.valor.startswith("VAL") if pos.valor else True
+                if not is_mock and pos.valor and pos.mic:
+                    schneider_listings.add((pos.valor, pos.mic))
+            
+            logger.info(f"Preloading {len(schneider_listings)} listings for default client 'schneider'...")
+            mcp_client = SixMcpClient()
+            for valor, mic in schneider_listings:
+                try:
+                    await mcp_client.get_stock_price(valor, mic)
+                except Exception as e:
+                    logger.error(f"Failed to preload {valor}_{mic}: {e}")
+            logger.info("Schneider preloading completed.")
+            
+            # 2. Wait 5 seconds, then preload other positions slowly
+            await asyncio.sleep(5.0)
+            
+            other_positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id != "schneider").all()
+            other_listings = set()
+            for pos in other_positions:
+                is_mock = pos.valor.startswith("VAL") if pos.valor else True
+                if not is_mock and pos.valor and pos.mic:
+                    other_listings.add((pos.valor, pos.mic))
+            
+            # Remove any already loaded listings to avoid duplicate calls
+            other_listings = other_listings - schneider_listings
+            
+            logger.info(f"Preloading remaining {len(other_listings)} unique listings in background...")
+            for valor, mic in other_listings:
+                try:
+                    await mcp_client.get_stock_price(valor, mic)
+                    # Add a delay between other preloads to leave rate limit available for user requests
+                    await asyncio.sleep(0.5)
+                except Exception as e:
+                    logger.error(f"Failed to preload {valor}_{mic}: {e}")
+            logger.info("All preloading completed successfully.")
+        except Exception as e:
+            logger.error(f"Preloading error: {e}")
+        finally:
+            session.close()
+
+    asyncio.create_task(preload_all_prices())
+
 # In-memory session state dictionary
 # In a real app, this would be backed by Redis or SQLite
 sessions: Dict[str, AgentWorkflowState] = {}
 
-from database import SessionLocal, Client, PortfolioPosition
+from database import SessionLocal, Client, PortfolioPosition, ProcessedNews
 from agents import get_or_build_client_dna
+from profile_update import suggest_profile_update, apply_profile_update
+from six_mcp_client import SixMcpClient
 
 class ClientResponse(BaseModel):
     client_id: str
@@ -59,6 +122,27 @@ def get_clients() -> List[ClientResponse]:
         return responses
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/news/recent")
+def get_recent_news(limit: int = 20) -> List[Dict[str, Any]]:
+    """Returns recent processed news rows for the frontend workbench."""
+    session = SessionLocal()
+    try:
+        rows = session.query(ProcessedNews).order_by(ProcessedNews.timestamp.desc()).limit(limit).all()
+        return [
+            {
+                "id": row.id,
+                "title": row.title,
+                "source": row.source,
+                "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+                "affected_assets": row.affected_assets,
+                "sentiment_score": row.sentiment_score,
+                "conflict_reason": row.conflict_reason,
+            }
+            for row in rows
+        ]
+    finally:
+        session.close()
 
 @app.get("/api/client/{client_id}")
 def get_client_details(client_id: str) -> Dict[str, Any]:
@@ -146,123 +230,75 @@ def run_workflow(client_id: str, transcript_add: str = "", clear: bool = False) 
     sessions[client_id] = new_state
     return new_state
 
+@app.get("/api/clients/{client_id}/portfolio")
+def get_client_portfolio(client_id: str) -> Dict[str, Any]:
+    session = SessionLocal()
+    try:
+        client = session.query(Client).filter(Client.id == client_id).first()
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all()
+        return {
+            "client_id": client.id,
+            "name": client.name,
+            "risk_profile": client.investment_mandate,
+            "positions": [
+                {
+                    "id": pos.id,
+                    "valor": pos.valor,
+                    "mic": pos.mic,
+                    "ticker": pos.ticker,
+                    "asset_name": pos.asset_name,
+                    "sector": pos.sector,
+                    "current_weight": pos.current_weight,
+                    "target_weight": pos.target_weight,
+                    "current_value_chf": pos.current_value_chf,
+                    "target_value_chf": pos.target_value_chf,
+                    "isin": pos.isin,
+                    "is_conflict": pos.is_conflict,
+                }
+                for pos in positions
+            ],
+        }
+    finally:
+        session.close()
+
+@app.post("/api/profile/suggest")
+def suggest_profile(client_id: str, payload: Dict[str, Any]):
+    summary = payload.get("summary") or payload.get("transcription", {}).get("summary")
+    if not summary:
+        raise HTTPException(status_code=400, detail="Missing summary")
+    return suggest_profile_update(client_id, summary)
+
+@app.post("/api/profile/apply")
+def apply_profile(client_id: str, payload: Dict[str, Any]):
+    updated = apply_profile_update(client_id, payload.get("patch", payload))
+    return {"status": "ok" if updated else "error", "updated": updated}
+
+@app.get("/api/health")
+def health_check() -> Dict[str, Any]:
+    from sqlalchemy import text
+    session = SessionLocal()
+    try:
+        session.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    finally:
+        session.close()
+    return {
+        "db": db_ok,
+        "phoeniqs_configured": bool(os.getenv("PHOENIQS_API_KEY") and os.getenv("PHOENIQS_API_URL")),
+        "six_mcp_configured": bool(os.getenv("SIX_MCP_TOKEN") and os.getenv("SIX_MCP_URL")),
+    }
+
+@app.get("/api/resolve")
+def resolve_instrument(q: str):
+    client = SixMcpClient()
+    return client.run_sync(client.find_instrument(q))
+
 @app.post("/api/client/{client_id}/reset")
 def reset_client_state(client_id: str):
     """Resets the state graph for the given client."""
     run_workflow(client_id, clear=True)
     return {"status": "success", "message": f"State reset for {client_id}"}
-
-
-@app.websocket("/api/stream/call/{client_id}")
-async def websocket_endpoint(websocket: WebSocket, client_id: str):
-    await websocket.accept()
-    print(f"[WebSocket] Connected client '{client_id}'")
-    
-    # Initialize / load state and run graph for first time to update UI with defaults
-    current_state = run_workflow(client_id, clear=True)
-    await websocket.send_json({
-        "type": "state_update",
-        "state": current_state
-    })
-    
-    # Audio bytes buffer for accumulating raw chunks
-    audio_buffer = bytearray()
-    
-    try:
-        while True:
-            # We can receive either JSON messages or binary frames
-            message = await websocket.receive()
-            
-            if message.get("type") == "websocket.disconnect":
-                print(f"[WebSocket] Client '{client_id}' disconnected gracefully.")
-                break
-                
-            if "bytes" in message:
-                # Binary frame - append to audio buffer
-                binary_data = message["bytes"]
-                audio_buffer.extend(binary_data)
-                # Print debug statement periodically to verify stream is flowing
-                if len(audio_buffer) % (1024 * 50) < 1024 * 5:
-                    print(f"[WebSocket] Accumulated {len(audio_buffer)} bytes of audio data.")
-                    
-            elif "text" in message:
-                # Text/JSON frame
-                try:
-                    payload = json.loads(message["text"])
-                    msg_type = payload.get("type")
-                    
-                    if msg_type == "text_input":
-                        # Direct text input for fallback injection
-                        spoken_text = payload.get("text", "")
-                        print(f"[WebSocket] User injected text: '{spoken_text}'")
-                        
-                        # Run state machine with new transcript
-                        updated_state = run_workflow(client_id, transcript_add=spoken_text)
-                        
-                        # Send back updated state
-                        await websocket.send_json({
-                            "type": "state_update",
-                            "state": updated_state
-                        })
-                        
-                    elif msg_type == "end_of_speech":
-                        print(f"[WebSocket] End of speech signal received. Buffer size: {len(audio_buffer)} bytes.")
-                        if len(audio_buffer) > 0:
-                            # Save audio buffer to a temp file
-                            with tempfile.NamedTemporaryFile(suffix=".webm", delete=False) as tmp_file:
-                                tmp_file.write(audio_buffer)
-                                tmp_path = tmp_file.name
-                            
-                            # Transcribe using WhisperX
-                            transcriber = get_transcriber()
-                            
-                            # Note: whisperx load_audio will use ffmpeg to decode the webm file automatically
-                            try:
-                                import whisperx
-                                audio_arr = whisperx.load_audio(tmp_path)
-                                transcript = transcriber.transcribe(audio_arr, 16000)
-                            except Exception as e:
-                                print(f"[WebSocket] Failed to decode and transcribe audio: {e}")
-                                transcript = ""
-                                
-                            # Clean up temp file
-                            if os.path.exists(tmp_path):
-                                os.remove(tmp_path)
-                            
-                            # Clear buffer
-                            audio_buffer.clear()
-                            
-                            if transcript:
-                                # Run graph with transcript
-                                updated_state = run_workflow(client_id, transcript_add=transcript)
-                                await websocket.send_json({
-                                    "type": "state_update",
-                                    "state": updated_state,
-                                    "transcript": transcript
-                                })
-                            else:
-                                await websocket.send_json({
-                                    "type": "stt_failed",
-                                    "message": "Could not extract speech from audio input."
-                                })
-                        else:
-                            await websocket.send_json({
-                                "type": "error",
-                                "message": "No audio buffer accumulated."
-                            })
-                            
-                    elif msg_type == "clear_transcript":
-                        print(f"[WebSocket] Resetting transcript for {client_id}")
-                        updated_state = run_workflow(client_id, clear=True)
-                        await websocket.send_json({
-                            "type": "state_update",
-                            "state": updated_state
-                        })
-                        
-                except json.JSONDecodeError:
-                    print("[WebSocket] Failed to parse text frame as JSON.")
-                    
-    except WebSocketDisconnect:
-        print(f"[WebSocket] Disconnected client '{client_id}'")
-    except Exception as e:
-        print(f"[WebSocket] Connection error: {e}")

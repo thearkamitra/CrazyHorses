@@ -23,12 +23,17 @@ def parse_table(text: str) -> List[Dict[str, str]]:
         rows.append(row)
     return rows
 
+import time
+
 class SixMcpClient:
+    _price_cache = {}  # Class-level cache: listing_id -> (timestamp, price_dict)
+    _cache_ttl = 86400  # 24 hours in seconds
+
     def __init__(self):
         self.token = os.environ.get("SIX_MCP_TOKEN")
         self.url = os.environ.get("SIX_MCP_URL", "https://ca-mcpwebapi-tools.nicepebble-599ed11f.westeurope.azurecontainerapps.io/mcp")
         self.configured = bool(self.token) and not self.token.startswith("your_")
-        self._semaphore = asyncio.Semaphore(2) # Limit concurrency to stay under rate limit (5 req/sec)
+        self._semaphore = None
         
         if not self.configured:
             logger.warning("SIX_MCP_TOKEN not configured or using placeholder. Live data calls will fallback.")
@@ -37,13 +42,16 @@ class SixMcpClient:
         """Call an MCP tool asynchronously with safety checks and rate-limiting."""
         if not self.configured:
             return None
+        if self._semaphore is None:
+            self._semaphore = asyncio.Semaphore(2)
         async with self._semaphore:
             await asyncio.sleep(0.25) # 250ms spacing to maintain <= 4 requests/sec
             try:
-                async with Client(self.url, auth=self.token) as client:
-                    res = await client.call_tool(tool_name, args)
-                    text = "".join([c.text for c in res.content if hasattr(c, "text")])
-                    return text
+                async def do_call():
+                    async with Client(self.url, auth=self.token) as client:
+                        res = await client.call_tool(tool_name, args)
+                        return "".join([c.text for c in res.content if hasattr(c, "text")])
+                return await asyncio.wait_for(do_call(), timeout=5.0)
             except Exception as e:
                 logger.error(f"Error calling SIX MCP tool '{tool_name}': {e}")
                 return None
@@ -78,6 +86,13 @@ class SixMcpClient:
             return None
             
         listing_id = f"{valor}_{mic}"
+        now = time.time()
+        if listing_id in SixMcpClient._price_cache:
+            cache_time, cached_val = SixMcpClient._price_cache[listing_id]
+            if now - cache_time < SixMcpClient._cache_ttl:
+                logger.info(f"Returning cached price for listing: {listing_id}")
+                return cached_val
+
         logger.info(f"Fetching live price for listing: {listing_id}")
         
         # 1. Fetch EOD snapshot and listing base in parallel
@@ -130,7 +145,7 @@ class SixMcpClient:
             change = close - open_p
             change_percent = (change / open_p * 100.0) if open_p != 0 else 0.0
             
-            return {
+            res_val = {
                 "ticker": listing.get("ticker", ""),
                 "name": listing.get("listingShortName", ""),
                 "price": round(close, 2),
@@ -139,6 +154,8 @@ class SixMcpClient:
                 "currency": listing.get("listingCurrency", "CHF"),
                 "timestamp": timestamp or ""
             }
+            SixMcpClient._price_cache[listing_id] = (time.time(), res_val)
+            return res_val
         except Exception as e:
             logger.error(f"Failed to parse price numbers for {listing_id}: {e}")
             return None

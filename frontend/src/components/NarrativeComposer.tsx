@@ -73,7 +73,7 @@ export default function NarrativeComposer({ state }: NarrativeComposerProps) {
               </button>
             )}
           </div>
-          <div className="flex-1 text-sm leading-relaxed text-zinc-400 overflow-y-auto max-h-48 pr-1 font-mono text-xs">
+          <div className="flex-1 text-sm leading-relaxed text-zinc-400 overflow-y-auto max-h-[520px] pr-1 font-mono text-xs">
             {analyticalText ? (
               analyticalText
             ) : (
@@ -112,7 +112,7 @@ export default function NarrativeComposer({ state }: NarrativeComposerProps) {
               </button>
             )}
           </div>
-          <div className="flex-1 text-sm leading-relaxed text-zinc-400 overflow-y-auto max-h-48 pr-1 italic">
+          <div className="flex-1 text-sm leading-relaxed text-zinc-400 overflow-y-auto max-h-[520px] pr-1 italic">
             {inspiringText ? (
               inspiringText
             ) : (

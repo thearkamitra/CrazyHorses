@@ -84,6 +84,26 @@ PHOENIQS_MODEL=inference-gpt-oss-120b
    python -m uvicorn app:app --port 8000 --reload
    ```
 
+### Backend API (FastAPI)
+
+The backend exposes a small HTTP API used by the frontend and admin tools. Start it with the same command above (the server module is `backend.api:app` when running from the workspace root):
+
+```bash
+cd backend
+source .venv/bin/activate
+uvicorn backend.api:app --port 8000 --reload
+```
+
+Endpoints:
+- `GET /api/news/recent` — list recent `ProcessedNews` rows (query param `limit`).
+- `GET /api/clients/{client_id}/portfolio` — return client profile and portfolio positions.
+- `POST /api/profile/suggest` — body `{client_id, transcription: {summary: "..."}}` returns a suggested `ClientDNA` patch.
+- `POST /api/profile/apply` — body `{client_id, patch: {...}}` applies the approved profile patch to the DB.
+- `GET /api/health` — quick health checks for Phoeniqs, SIX MCP config, and DB connectivity.
+- `GET /api/resolve?q=search` — convenience endpoint that calls the SixMcpClient resolver.
+
+The frontend can call these endpoints to populate the RM workbench and to request/apply suggested profile updates.
+
 ### 3. Background News Daemon Setup
 Start the background daemon process which checks and updates client portfolios for breaking news violations every 2 minutes:
 ```bash
