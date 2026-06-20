@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Layers, ShieldAlert, Award, FileSpreadsheet, Mic, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import { Layers, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
 
 export default function LandingPage() {
   return (
@@ -89,7 +89,7 @@ export default function LandingPage() {
                 <div>
                   <h4 className="text-xs font-bold text-zinc-300 mb-1">Narrative Bottlenecks</h4>
                   <p className="text-xs text-zinc-500">
-                    Drafting a tailored email pitch that respects a client's communication preference (analytical vs. inspiring) takes hours per transaction.
+                    Drafting a tailored email pitch that respects a client&apos;s communication preference (analytical vs. inspiring) takes hours per transaction.
                   </p>
                 </div>
               </div>
@@ -99,7 +99,7 @@ export default function LandingPage() {
                 <div>
                   <h4 className="text-xs font-bold text-zinc-300 mb-1">Strict Mandate Constraints</h4>
                   <p className="text-xs text-zinc-500">
-                    Every swap proposal must strictly respect the bank's mandate targets (the ±2.0pp drift threshold) and fit the authorized CIO recommendation list. Selecting compliant swaps manually requires complex cross-referencing.
+                    Every swap proposal must strictly respect the bank&apos;s mandate targets (the ±2.0pp drift threshold) and fit the authorized CIO recommendation list. Selecting compliant swaps manually requires complex cross-referencing.
                   </p>
                 </div>
               </div>
@@ -119,7 +119,7 @@ export default function LandingPage() {
 
           <div className="space-y-6 text-sm sm:text-base text-zinc-400 leading-relaxed max-w-3xl mb-10">
             <p>
-              Chiron bridges the gap. By analyzing raw CRM files, it automatically maps each client's ESG boundaries, exclusions, and business background into a structured <strong>Client DNA</strong>. 
+              Chiron bridges the gap. By analyzing raw CRM files, it automatically maps each client&apos;s ESG boundaries, exclusions, and business background into a structured <strong>Client DNA</strong>.
             </p>
             <p>
               When global events or bank rebalancing mandates trigger a conflict, Chiron identifies a compliant asset swap in the exact same sector, runs the explainability graph, and writes tailored narrative drafts.
@@ -201,7 +201,7 @@ export default function LandingPage() {
               </div>
               <h3 className="text-sm font-bold text-zinc-200 mb-1">Personalized Draft Composer</h3>
               <p className="text-xs text-zinc-500 leading-relaxed max-w-2xl">
-                Generates side-by-side communication drafts—precise and numbers-driven, or purpose-led and vision-driven—aligned to the client's communication profile.
+                Generates side-by-side communication drafts—precise and numbers-driven, or purpose-led and vision-driven—aligned to the client&apos;s communication profile.
               </p>
             </div>
 

@@ -87,7 +87,7 @@ interface BackendClientStateResponse {
   };
 }
 
-function mapBackendClientState(data: any): AgentWorkflowState {
+function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowState {
   return {
     client_id: data.client_id,
     crm_dna: {
@@ -97,7 +97,7 @@ function mapBackendClientState(data: any): AgentWorkflowState {
       background: data.background || "",
       mandate_rules: Array.isArray(data.mandate_rules) ? data.mandate_rules : [],
     },
-    portfolio_holdings: (data.portfolio?.holdings || []).map((holding: any) => ({
+    portfolio_holdings: (data.portfolio?.holdings || []).map((holding) => ({
       valor: holding.valor || "",
       mic: holding.mic || "",
       ticker: holding.ticker || "",
@@ -130,8 +130,6 @@ function mapBackendClientState(data: any): AgentWorkflowState {
 export function useAudioRecorder(clientId: string) {
   const [agentState, setAgentState] = useState<AgentWorkflowState | null>(null);
   const [isRecording, setIsRecording] = useState(false);
-  const [isConnected, setIsConnected] = useState(true);
-  const [errorMsg, setErrorMsg] = useState("");
 
   const loadClientState = async (refresh = false) => {
     if (!clientId) return;
@@ -148,7 +146,27 @@ export function useAudioRecorder(clientId: string) {
 
   // Initialize live state from the REST backend for the selected client
   useEffect(() => {
-    loadClientState();
+    let isMounted = true;
+
+    const initState = async () => {
+      if (!clientId) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/client/${clientId}`);
+        if (!isMounted) return;
+        if (res.ok) {
+          const data = await res.json();
+          setAgentState(mapBackendClientState(data));
+        }
+      } catch (err) {
+        console.warn("[ClientState] Could not load client state from backend:", err);
+      }
+    };
+
+    void initState();
+
+    return () => {
+      isMounted = false;
+    };
   }, [clientId]);
 
   const resetState = async () => {
@@ -203,9 +221,9 @@ export function useAudioRecorder(clientId: string) {
     agentState,
     resetState,
     isRecording,
-    isConnected,
+    isConnected: true,
     latestTranscript: agentState?.call_transcript_buffer || "",
-    errorMsg,
+    errorMsg: "",
     startRecording: () => setIsRecording(true),
     stopRecording: () => setIsRecording(false),
     sendTextMessage,

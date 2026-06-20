@@ -5,10 +5,9 @@ import { AgentWorkflowState } from "../hooks/useAudioRecorder";
 interface ChatTerminalProps {
   state: AgentWorkflowState | null;
   sendTextMessage: (msg: string) => Promise<void>;
-  resetState: () => Promise<void>;
 }
 
-export default function ChatTerminal({ state, sendTextMessage, resetState }: ChatTerminalProps) {
+export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalProps) {
   const [inputText, setInputText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -149,7 +148,7 @@ export default function ChatTerminal({ state, sendTextMessage, resetState }: Cha
           <Volume2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5 animate-bounce" />
           <div>
             <div className="text-[10px] uppercase font-bold tracking-wider text-emerald-400 mb-1">Client Verbal Response</div>
-            <p className="text-xs text-zinc-300 leading-relaxed italic">"{client_verbal_response}"</p>
+            <p className="text-xs text-zinc-300 leading-relaxed italic">&quot;{client_verbal_response}&quot;</p>
           </div>
         </div>
       )}
@@ -186,7 +185,7 @@ export default function ChatTerminal({ state, sendTextMessage, resetState }: Cha
               disabled={isSending}
               className="text-left text-[11px] p-2.5 bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-900 hover:border-zinc-800 rounded-xl text-zinc-400 hover:text-zinc-200 transition-all cursor-pointer disabled:opacity-50 truncate"
             >
-              "{preset}"
+              &quot;{preset}&quot;
             </button>
           ))}
         </div>

@@ -2,6 +2,16 @@ import React, { useState } from "react";
 import { User, ShieldAlert, Award, FileText, Sparkles, Check, RefreshCw } from "lucide-react";
 import { AgentWorkflowState } from "../hooks/useAudioRecorder";
 
+interface SuggestionPayload {
+  [key: string]: unknown;
+}
+
+type ClientDnaShape = AgentWorkflowState["crm_dna"] & {
+  restricted_esg?: string[];
+  restricted_sectors?: string[];
+  restricted_regions?: string[];
+};
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface ClientDNAProps {
@@ -11,7 +21,7 @@ interface ClientDNAProps {
 
 export default function ClientDNA({ state, onRefresh }: ClientDNAProps) {
   const [notesText, setNotesText] = useState("");
-  const [suggestion, setSuggestion] = useState<any>(null);
+  const [suggestion, setSuggestion] = useState<SuggestionPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [applied, setApplied] = useState(false);
 
@@ -25,11 +35,12 @@ export default function ClientDNA({ state, onRefresh }: ClientDNAProps) {
   }
 
   const { client_id, crm_dna } = state;
+  const crmDnaData = crm_dna as ClientDnaShape;
 
   // Safe checks and fallbacks for ESG focus
-  const rawEsgFocus = (crm_dna as any).esg_focus || 
-    ((crm_dna as any).restricted_esg && (crm_dna as any).restricted_esg.length > 0 
-      ? (crm_dna as any).restricted_esg.join(", ") 
+  const rawEsgFocus = crmDnaData.esg_focus ||
+    (crmDnaData.restricted_esg && crmDnaData.restricted_esg.length > 0
+      ? crmDnaData.restricted_esg.join(", ")
       : "Standard");
 
   const esgFocusStr = typeof rawEsgFocus === "string" ? rawEsgFocus : "Standard";
@@ -38,19 +49,19 @@ export default function ClientDNA({ state, onRefresh }: ClientDNAProps) {
 
   // Dynamically compile display rules
   const displayRules: string[] = [];
-  if ((crm_dna as any).mandate_rules && Array.isArray((crm_dna as any).mandate_rules)) {
-    displayRules.push(...(crm_dna as any).mandate_rules);
+  if (Array.isArray(crmDnaData.mandate_rules)) {
+    displayRules.push(...crmDnaData.mandate_rules);
   }
 
   if (displayRules.length === 0) {
-    if ((crm_dna as any).restricted_sectors && Array.isArray((crm_dna as any).restricted_sectors) && (crm_dna as any).restricted_sectors.length > 0) {
-      displayRules.push(`Sector Exclusions: ${(crm_dna as any).restricted_sectors.join(", ")}`);
+    if (crmDnaData.restricted_sectors && crmDnaData.restricted_sectors.length > 0) {
+      displayRules.push(`Sector Exclusions: ${crmDnaData.restricted_sectors.join(", ")}`);
     }
-    if ((crm_dna as any).restricted_regions && Array.isArray((crm_dna as any).restricted_regions) && (crm_dna as any).restricted_regions.length > 0) {
-      displayRules.push(`Region Exclusions: ${(crm_dna as any).restricted_regions.join(", ")}`);
+    if (crmDnaData.restricted_regions && crmDnaData.restricted_regions.length > 0) {
+      displayRules.push(`Region Exclusions: ${crmDnaData.restricted_regions.join(", ")}`);
     }
-    if ((crm_dna as any).restricted_esg && Array.isArray((crm_dna as any).restricted_esg) && (crm_dna as any).restricted_esg.length > 0) {
-      displayRules.push(`ESG Exclusions: ${(crm_dna as any).restricted_esg.join(", ")}`);
+    if (crmDnaData.restricted_esg && crmDnaData.restricted_esg.length > 0) {
+      displayRules.push(`ESG Exclusions: ${crmDnaData.restricted_esg.join(", ")}`);
     }
   }
 
@@ -156,7 +167,7 @@ export default function ClientDNA({ state, onRefresh }: ClientDNAProps) {
             <FileText className="w-3.5 h-3.5" /> Client Biography & Background
           </h3>
           <p className="text-xs leading-relaxed text-zinc-400 bg-zinc-900/20 border border-zinc-900 p-3 rounded-xl italic">
-            "{crm_dna.background}"
+            &quot;{crm_dna.background}&quot;
           </p>
         </div>
 
