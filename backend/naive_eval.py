@@ -342,7 +342,7 @@ def get_embedder():
             base_url=os.environ["PHOENIQS_API_URL"],
             api_key=os.environ["PHOENIQS_API_KEY"],
         )
-        model = os.environ["PHOENIQS_MODEL_EMB"]
+        model = os.getenv("PHOENIQS_MODEL_EMB") or os.environ["PHOENIQS_MODEL"]
 
         def embed(texts: list[str]) -> list[list[float]]:
             resp = client.embeddings.create(model=model, input=texts)

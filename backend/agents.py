@@ -7,6 +7,8 @@ import tomllib
 import hashlib
 from database import SessionLocal, Client, ClientDNA, PortfolioPosition, CIORecommendation, ProcessedNews, NarrativeCache, ClientNewsVerdict
 from logger import get_logger
+import vector_store as vs
+from naive_eval import TAGS_BY_ID, using_real_backend
 
 logger = get_logger("agents")
 
@@ -56,8 +58,8 @@ def call_llm(messages, json_mode=False):
         logger.error(f"HTTP call failed: {e}")
         return None
 
-# Fallback DNA data when LLM key is not provided
-FALLBACK_DNA = {
+# Deterministic seed profiles for the demo personas (LLM-free DNA source).
+SEED_DNA = {
     "raeber": {
         "extracted_values": ["Capital preservation", "Steady cash flow", "Conservative value", "Tangible assets"],
         "restricted_sectors": ["High-beta technology", "Software speculation"],
@@ -115,42 +117,17 @@ def get_or_build_client_dna(client_id):
             profile["risk_profile"] = mandate
             return profile
             
-        # Load raw CRM notes
-        notes_text = ""
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        csv_path = os.path.join(base_dir, "data", f"crm_{client_id}.csv")
-        if os.path.exists(csv_path):
-            with open(csv_path, "r", encoding="utf-8") as f:
-                reader = csv.reader(f)
-                next(reader)
-                rows = [f"- {row[0]}: {row[4]}" for row in reader if len(row) >= 5]
-                notes_text = "\n".join(rows)
-                
-        # LLM prompt from prompt.toml
-        crm_system = PROMPTS.get("crm", {}).get("system_prompt", "")
-        messages = [
-            {"role": "system", "content": crm_system},
-            {"role": "user", "content": f"Client ID: {client_id}\nCRM Notes:\n{notes_text}"}
-        ]
-        
-        result_json = call_llm(messages, json_mode=True)
-        
-        profile = None
-        if result_json:
-            try:
-                profile = json.loads(result_json)
-            except Exception:
-                profile = None
-                
-        if not profile:
-            profile = FALLBACK_DNA.get(client_id, {
-                "extracted_values": [],
-                "restricted_sectors": [],
-                "restricted_regions": [],
-                "restricted_esg": [],
-                "background": "No background available.",
-                "communication_style": "analytical"
-            }).copy()
+        # Deterministic seed profile (no LLM). The structured DNA used by the
+        # swap/compliance logic comes from SEED_DNA; the tag association for
+        # this client is handled separately via embeddings (vector_store).
+        profile = SEED_DNA.get(client_id, {
+            "extracted_values": [],
+            "restricted_sectors": [],
+            "restricted_regions": [],
+            "restricted_esg": [],
+            "background": "No background available.",
+            "communication_style": "analytical"
+        }).copy()
             
         # Save to database
         db_dna = ClientDNA(
@@ -173,69 +150,317 @@ def get_or_build_client_dna(client_id):
     finally:
         session.close()
 
-# 2. News Impact Evaluator
-def evaluate_news_impact(client_id, dna_profile, news_title):
+# 2. News Impact Evaluator (embedding / tag-space matching — no LLM)
+# Min tag-space overlap to flag a news as relevant; min cosine to map a news to
+# a holding. Only used with real embeddings; tune for the granite model via env.
+NEWS_RELEVANCE_THRESHOLD = float(os.getenv("NEWS_RELEVANCE_THRESHOLD", "0.05"))
+POSITION_MATCH_THRESHOLD = float(os.getenv("POSITION_MATCH_THRESHOLD", "0.2"))
+
+
+def _load_crm_notes(client_id):
+    """Concatenate a client's raw CRM notes (the rich text we embed for tags)."""
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    csv_path = os.path.join(base_dir, "data", f"crm_{client_id}.csv")
+    if not os.path.exists(csv_path):
+        return ""
+    with open(csv_path, "r", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        next(reader, None)
+        rows = [f"- {row[0]}: {row[4]}" for row in reader if len(row) >= 5]
+    return "\n".join(rows)
+
+
+def _client_profile_text(dna_profile):
+    """Flatten a client's DNA into one string."""
+    chunks = [dna_profile.get("name", ""), dna_profile.get("background", "")]
+    fields = [
+        ("Values", dna_profile.get("extracted_values", [])),
+        ("Avoided sectors", dna_profile.get("restricted_sectors", [])),
+        ("Avoided regions", dna_profile.get("restricted_regions", [])),
+        ("ESG exclusions", dna_profile.get("restricted_esg", [])),
+    ]
+    for label, values in fields:
+        if values:
+            chunks.append(f"{label}: {', '.join(values)}")
+    return ". ".join(c for c in chunks if c)
+
+
+def _client_embedding_text(client_id, dna_profile):
+    """Profile text enriched with raw CRM notes — the text embedded for tags."""
+    parts = [_client_profile_text(dna_profile), _load_crm_notes(client_id)[:2000]]
+    return ". ".join(p for p in parts if p)
+
+
+def _client_tags(client_id, dna_profile):
+    """Return (qdrant_client, {tag_id: score}) for a client, indexing it once if needed."""
+    qdrant = vs.get_qdrant_client()
+    vs.ensure_tags_indexed(qdrant)
+    tags = vs.get_user_tags(qdrant, client_id)
+    if tags is None:
+        name = dna_profile.get("name", client_id)
+        tags = vs.upsert_user(qdrant, client_id, name, _client_embedding_text(client_id, dna_profile))
+    return qdrant, tags
+
+
+def _ensure_client_positions_indexed(qdrant, client_id):
+    """Embed a client's portfolio holdings into Qdrant once (for news->asset mapping)."""
+    if vs.count_positions(qdrant, client_id) > 0:
+        return
     session = SessionLocal()
     try:
-        # Check if already processed using stable sha256 hash
-        news_hash = hashlib.sha256(news_title.encode("utf-8")).hexdigest()
-        cached_verdict = session.query(ClientNewsVerdict).filter(
-            ClientNewsVerdict.client_id == client_id,
-            ClientNewsVerdict.news_id == news_hash
-        ).first()
-        if cached_verdict:
-            return json.loads(cached_verdict.affected_assets or "[]"), cached_verdict.sentiment_score, cached_verdict.conflict_reason
-            
-        system_prompt = PROMPTS.get("news", {}).get("system_prompt", "")
-        user_content = f"Client DNA Exclusions:\n- Sectors: {dna_profile.get('restricted_sectors')}\n- ESG Exclusions: {dna_profile.get('restricted_esg')}\nNews Headline: {news_title}"
-        messages = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_content}
+        positions = session.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all()
+        items = [
+            {
+                "key": f"{client_id}:{p.ticker or p.asset_name}",
+                "client_id": client_id,
+                "ticker": p.ticker,
+                "name": p.asset_name,
+                "text": f"{p.asset_name}. {p.sector or ''} {p.region or ''}".strip(),
+            }
+            for p in positions
         ]
-        
-        res = call_llm(messages, json_mode=True)
-        impact = None
-        if res:
-            try:
-                impact = json.loads(res)
-            except Exception:
-                impact = None
-                
-        if not impact:
-            # Fallback rules
-            impact = {"is_violation": False, "affected_assets": [], "sentiment_score": 0.0, "conflict_reason": ""}
-            low_news = news_title.lower()
-            if "recall" in low_news or "fda" in low_news or "pharma regulatory" in low_news:
-                if client_id == "schneider":
-                    impact = {
-                        "is_violation": True,
-                        "affected_assets": ["GPC"],
-                        "sentiment_score": -0.8,
-                        "conflict_reason": "Global Pharma Corp (GPC) faced an immediate FDA recall on its primary line of products, leading to a projected 30% drop in revenue. This introduces severe regulatory risk."
-                    }
-            elif "coal" in low_news or "fossil" in low_news:
-                if client_id == "huber":
-                    impact = {
-                        "is_violation": True,
-                        "affected_assets": ["EPC"],
-                        "sentiment_score": -0.7,
-                        "conflict_reason": "EcoPower Corp acquired a coal plant, violating your strict exclusion of fossil fuel extraction and coal power."
-                    }
-                    
-        # Save to verdicts table instead of news feed
-        db_verdict = ClientNewsVerdict(
-            client_id=client_id,
-            news_id=news_hash,
-            is_violation=bool(impact.get("is_violation", False)),
-            affected_assets=json.dumps(impact.get("affected_assets", [])),
-            sentiment_score=impact.get("sentiment_score", 0.0),
-            conflict_reason=impact.get("conflict_reason", ""),
-            updated_at=datetime.datetime.utcnow()
-        )
-        session.merge(db_verdict)
-        session.commit()
-        
-        return impact.get("affected_assets", []), impact.get("sentiment_score", 0.0), impact.get("conflict_reason", "")
+        vs.upsert_positions(qdrant, items)
+    finally:
+        session.close()
+
+
+def _embedding_news_impact(client_id, dna_profile, news_title):
+    """Tag-space relevance of a news to a client. Active only with real embeddings."""
+    impact = {"is_violation": False, "affected_assets": [], "sentiment_score": 0.0, "conflict_reason": ""}
+    if not using_real_backend():
+        return impact
+    try:
+        qdrant, client_tags = _client_tags(client_id, dna_profile)
+        score, shared = vs.tag_overlap(vs.news_tags(qdrant, news_title), client_tags)
+    except Exception as e:
+        logger.error(f"Embedding news match failed for {client_id}: {e}")
+        return impact
+    if shared and score >= NEWS_RELEVANCE_THRESHOLD:
+        labels = [TAGS_BY_ID[t].label.split(",")[0] for t in shared if t in TAGS_BY_ID]
+        impact["is_violation"] = True
+        impact["sentiment_score"] = -min(1.0, round(score, 3))
+        impact["conflict_reason"] = "This news overlaps your investment profile via: " + "; ".join(labels[:5]) + "."
+        try:
+            _ensure_client_positions_indexed(qdrant, client_id)
+            impact["affected_assets"] = vs.affected_positions(
+                qdrant, client_id, news_title, min_score=POSITION_MATCH_THRESHOLD
+            )
+        except Exception as e:
+            logger.error(f"Embedding asset match failed for {client_id}: {e}")
+    return impact
+
+
+def index_all_clients():
+    """Seed every DB client (tags + holdings) into Qdrant. Best-effort."""
+    qdrant = vs.get_qdrant_client()
+    vs.ensure_tags_indexed(qdrant)
+    session = SessionLocal()
+    try:
+        client_ids = [c.id for c in session.query(Client).all()]
+    finally:
+        session.close()
+    for client_id in client_ids:
+        try:
+            dna = get_or_build_client_dna(client_id)
+            vs.upsert_user(qdrant, client_id, dna.get("name", client_id), _client_embedding_text(client_id, dna))
+            _ensure_client_positions_indexed(qdrant, client_id)
+            ensure_documents_indexed(client_id)
+        except Exception as e:
+            logger.error(f"Failed to index client {client_id} into Qdrant: {e}")
+
+
+def ensure_clients_indexed():
+    """Index all clients into Qdrant if the users collection is empty."""
+    qdrant = vs.get_qdrant_client()
+    try:
+        if not qdrant.collection_exists(vs.USERS_COLLECTION) or qdrant.count(vs.USERS_COLLECTION).count == 0:
+            index_all_clients()
+    except Exception as e:
+        logger.error(f"ensure_clients_indexed failed: {e}")
+
+
+# --- RAG documents for the simulated-client chat -------------------------------
+# The chat grounds the client's spoken reply on free-text documents retrieved
+# from Qdrant: the client's own holdings/compliance verdicts plus the globally
+# shared CIO recommendations and news feed.
+
+def _build_client_documents(session, client_id):
+    """Client-scoped RAG documents: portfolio holdings + compliance verdicts."""
+    docs = []
+    for p in session.query(PortfolioPosition).filter(PortfolioPosition.client_id == client_id).all():
+        docs.append({
+            "key": f"doc:{client_id}:portfolio:{p.id}",
+            "client_id": client_id,
+            "source": "portfolio",
+            "content": (
+                f"Portfolio holding: {p.asset_name} (ticker {p.ticker or 'n/a'}, sector {p.sector or 'n/a'}). "
+                f"Current weight {p.current_weight:.1f}%, target {p.target_weight:.1f}%, "
+                f"market value {p.current_value_chf:.0f} CHF. "
+                f"{'Flagged as a compliance conflict.' if p.is_conflict else 'No conflict flagged.'}"
+            ),
+        })
+    violations = session.query(ClientNewsVerdict).filter(
+        ClientNewsVerdict.client_id == client_id,
+        ClientNewsVerdict.is_violation == True,  # noqa: E712 (SQLAlchemy expression)
+    ).all()
+    for v in violations:
+        news = session.query(ProcessedNews).filter(ProcessedNews.id == v.news_id).first()
+        title = news.title if news else "compliance violation"
+        docs.append({
+            "key": f"doc:{client_id}:verdict:{v.news_id}",
+            "client_id": client_id,
+            "source": "verdict",
+            "content": f"Compliance verdict on news '{title}': {v.conflict_reason or 'flagged as a violation'}.",
+        })
+    return docs
+
+
+def _build_global_documents(session):
+    """Globally shared RAG documents: CIO recommendations + recent news."""
+    docs = []
+    for rec in session.query(CIORecommendation).all():
+        docs.append({
+            "key": f"doc:cio:{rec.id}",
+            "client_id": vs.GLOBAL_DOC_SCOPE,
+            "source": "cio",
+            "content": (
+                f"CIO {rec.rating} recommendation: {rec.issuer_asset} (ticker {rec.yahoo_ticker or 'n/a'}, "
+                f"region {rec.region or 'n/a'}, industry {rec.industry_group or 'n/a'}). View: {rec.cio_view or 'n/a'}."
+            ),
+        })
+    recent_news = session.query(ProcessedNews).order_by(ProcessedNews.timestamp.desc()).limit(50).all()
+    for news in recent_news:
+        docs.append({
+            "key": f"doc:news:{news.id}",
+            "client_id": vs.GLOBAL_DOC_SCOPE,
+            "source": "news",
+            "content": f"News from {news.source or 'feed'}: {news.title}. {news.conflict_reason or ''}".strip(),
+        })
+    return docs
+
+
+def ensure_documents_indexed(client_id):
+    """Lazily embed a client's documents (and the global ones) into Qdrant."""
+    qdrant = vs.get_qdrant_client()
+    session = SessionLocal()
+    try:
+        if vs.count_documents(qdrant, client_id) == 0:
+            vs.upsert_documents(qdrant, _build_client_documents(session, client_id))
+        if vs.count_documents(qdrant, vs.GLOBAL_DOC_SCOPE) == 0:
+            vs.upsert_documents(qdrant, _build_global_documents(session))
+    finally:
+        session.close()
+
+
+def retrieve_context(client_id, query, top_k=5):
+    """Top-k RAG documents (client + global) relevant to a query. Best-effort."""
+    try:
+        ensure_documents_indexed(client_id)
+        return vs.retrieve_documents(vs.get_qdrant_client(), client_id, query, top_k=top_k)
+    except Exception as e:
+        logger.error(f"RAG retrieval failed for {client_id}: {e}")
+        return []
+
+
+def generate_client_response(client_id, dna_profile, transcript, top_k=5):
+    """RAG-grounded simulated-client reply.
+
+    Returns (response_text_or_None, sources). Returns None for the text when the
+    LLM is unavailable so the caller can fall back to the scripted persona.
+    """
+    if not os.environ.get("PHOENIQS_API_KEY") or not (transcript and transcript.strip()):
+        return None, []
+
+    sources = retrieve_context(client_id, transcript, top_k=top_k)
+    persona_system = PROMPTS.get("persona", {}).get("system_prompt", "")
+    if not persona_system:
+        return None, sources
+
+    context_text = "\n".join(f"- [{s['source']}] {s['content']}" for s in sources) or "No additional context retrieved."
+    user_content = (
+        f"Client name: {dna_profile.get('name', client_id)}\n"
+        f"Investment mandate: {dna_profile.get('risk_profile', 'Balanced')}\n"
+        f"Communication style: {dna_profile.get('communication_style', 'analytical')}\n"
+        f"Background: {dna_profile.get('background', '')}\n"
+        f"Core values: {dna_profile.get('extracted_values', [])}\n"
+        f"Excluded sectors: {dna_profile.get('restricted_sectors', [])}\n"
+        f"ESG exclusions: {dna_profile.get('restricted_esg', [])}\n\n"
+        f"Retrieved context (your portfolio, the bank's CIO recommendations, recent news):\n{context_text}\n\n"
+        f"Conversation with your Relationship Manager so far:\n{transcript}\n\n"
+        f"Respond in character as the client to the RM's most recent message."
+    )
+    res = call_llm([
+        {"role": "system", "content": persona_system},
+        {"role": "user", "content": user_content},
+    ], json_mode=False)
+    return (res.strip() if res else None), sources
+
+
+def _keyword_fallback_impact(client_id, news_title):
+    """Deterministic curated triggers for the demo personas (offline safety net)."""
+    low_news = news_title.lower()
+    if client_id == "schneider" and ("recall" in low_news or "fda" in low_news or "pharma regulatory" in low_news):
+        return {
+            "is_violation": True,
+            "affected_assets": ["GPC"],
+            "sentiment_score": -0.8,
+            "conflict_reason": "Global Pharma Corp (GPC) faced an immediate FDA recall on its primary line of products, leading to a projected 30% drop in revenue. This introduces severe regulatory risk.",
+        }
+    if client_id == "huber" and ("coal" in low_news or "fossil" in low_news):
+        return {
+            "is_violation": True,
+            "affected_assets": ["EPC"],
+            "sentiment_score": -0.7,
+            "conflict_reason": "EcoPower Corp acquired a coal plant, violating your strict exclusion of fossil fuel extraction and coal power.",
+        }
+    return {"is_violation": False, "affected_assets": [], "sentiment_score": 0.0, "conflict_reason": ""}
+
+
+def _evaluate_news(client_id, dna_profile, news_title):
+    """Combine curated demo triggers with embedding relevance (curated wins)."""
+    curated = _keyword_fallback_impact(client_id, news_title)
+    if curated["is_violation"]:
+        return curated
+    return _embedding_news_impact(client_id, dna_profile, news_title)
+
+
+def _news_hash(news_title):
+    return hashlib.sha256(news_title.encode("utf-8")).hexdigest()
+
+
+def _cached_verdict(session, client_id, news_title):
+    cached = session.query(ClientNewsVerdict).filter(
+        ClientNewsVerdict.client_id == client_id,
+        ClientNewsVerdict.news_id == _news_hash(news_title),
+    ).first()
+    if not cached:
+        return None
+    return json.loads(cached.affected_assets or "[]"), cached.sentiment_score, cached.conflict_reason
+
+
+def _store_verdict(session, client_id, news_title, impact):
+    session.merge(ClientNewsVerdict(
+        client_id=client_id,
+        news_id=_news_hash(news_title),
+        is_violation=bool(impact.get("is_violation", False)),
+        affected_assets=json.dumps(impact.get("affected_assets", [])),
+        sentiment_score=impact.get("sentiment_score", 0.0),
+        conflict_reason=impact.get("conflict_reason", ""),
+        updated_at=datetime.datetime.utcnow(),
+    ))
+    session.commit()
+
+
+def evaluate_news_impact(client_id, dna_profile, news_title):
+    """Tag-space news relevance for a client (replaces the former LLM call)."""
+    session = SessionLocal()
+    try:
+        cached = _cached_verdict(session, client_id, news_title)
+        if cached is not None:
+            return cached
+        impact = _evaluate_news(client_id, dna_profile, news_title)
+        _store_verdict(session, client_id, news_title, impact)
+        return impact["affected_assets"], impact["sentiment_score"], impact["conflict_reason"]
     finally:
         session.close()
 
@@ -344,117 +569,10 @@ def generate_swap_narratives(client_id, client_dna, conflict_stock, replacement,
         session.close()
 
 def evaluate_news_with_supervisor(client_id, dna_profile, news_title):
-    """Supervisor-connected news agent. Junior evaluates, Supervisor checks & approves."""
-    session = SessionLocal()
-    try:
-        # Check if already processed using stable sha256 hash
-        news_hash = hashlib.sha256(news_title.encode("utf-8")).hexdigest()
-        cached_verdict = session.query(ClientNewsVerdict).filter(
-            ClientNewsVerdict.client_id == client_id,
-            ClientNewsVerdict.news_id == news_hash
-        ).first()
-        if cached_verdict:
-            return json.loads(cached_verdict.affected_assets or "[]"), cached_verdict.sentiment_score, cached_verdict.conflict_reason
-            
-        # 1. Junior News Agent Call
-        news_system = PROMPTS.get("news", {}).get("system_prompt", "")
-        user_content = f"Client DNA Exclusions:\n- Sectors: {dna_profile.get('restricted_sectors')}\n- ESG Exclusions: {dna_profile.get('restricted_esg')}\nNews Headline: {news_title}"
-        messages = [
-            {"role": "system", "content": news_system},
-            {"role": "user", "content": user_content}
-        ]
-        
-        res = call_llm(messages, json_mode=True)
-        impact = None
-        if res:
-            try:
-                impact = json.loads(res)
-            except Exception:
-                impact = None
-                
-        if not impact:
-            # Fallback rules
-            impact = {"is_violation": False, "affected_assets": [], "sentiment_score": 0.0, "conflict_reason": ""}
-            low_news = news_title.lower()
-            if "recall" in low_news or "fda" in low_news or "pharma regulatory" in low_news:
-                if client_id == "schneider":
-                    impact = {
-                        "is_violation": True,
-                        "affected_assets": ["GPC"],
-                        "sentiment_score": -0.8,
-                        "conflict_reason": "Global Pharma Corp (GPC) faced an immediate FDA recall on its primary line of products, leading to a projected 30% drop in revenue. This introduces severe regulatory risk."
-                    }
-            elif "coal" in low_news or "fossil" in low_news:
-                if client_id == "huber":
-                    impact = {
-                        "is_violation": True,
-                        "affected_assets": ["EPC"],
-                        "sentiment_score": -0.7,
-                        "conflict_reason": "EcoPower Corp acquired a coal plant, violating your strict exclusion of fossil fuel extraction and coal power."
-                    }
-                    
-        # 2. Supervisor Agent Call
-        supervisor_system = PROMPTS.get("supervisor", {}).get("system_prompt", "")
-        supervisor_content = (
-            f"Client DNA:\n"
-            f"- Background: {dna_profile.get('background')}\n"
-            f"- Restricted Sectors: {dna_profile.get('restricted_sectors')}\n"
-            f"- Restricted ESG Exclusions: {dna_profile.get('restricted_esg')}\n\n"
-            f"Junior Agent Evaluation:\n"
-            f"- Is Violation? {impact.get('is_violation')}\n"
-            f"- Affected Assets: {impact.get('affected_assets')}\n"
-            f"- Sentiment Score: {impact.get('sentiment_score')}\n"
-            f"- Conflict Reason: {impact.get('conflict_reason')}\n\n"
-            f"Headline under review: {news_title}"
-        )
-        
-        super_messages = [
-            {"role": "system", "content": supervisor_system},
-            {"role": "user", "content": supervisor_content}
-        ]
-        
-        super_res = call_llm(super_messages, json_mode=True)
-        supervisor_decision = None
-        if super_res:
-            try:
-                supervisor_decision = json.loads(super_res)
-            except Exception:
-                supervisor_decision = None
-                
-        if supervisor_decision:
-            is_approved = supervisor_decision.get("is_approved", False)
-            if is_approved:
-                impact["is_violation"] = True
-                impact["conflict_reason"] = supervisor_decision.get("conflict_reason") or impact.get("conflict_reason")
-                impact["sentiment_score"] = supervisor_decision.get("sentiment_score") or impact.get("sentiment_score")
-                logger.info(f"[Supervisor] Approved violation for client {client_id}: {impact['conflict_reason']}")
-            else:
-                impact["is_violation"] = False
-                impact["affected_assets"] = []
-                impact["conflict_reason"] = ""
-                impact["sentiment_score"] = 0.0
-                logger.info(f"[Supervisor] Rejected violation for client {client_id}.")
-        else:
-            # If supervisor check fails or returns empty, check fallback scenario
-            if impact.get("is_violation"):
-                logger.info(f"[Supervisor Fallback] Auto-approving junior violation for {client_id} due to supervisor failure.")
-            else:
-                logger.info(f"[Supervisor Fallback] No violation detected by junior agent for {client_id}.")
-            
-        # Save to verdicts table instead of news feed
-        db_verdict = ClientNewsVerdict(
-            client_id=client_id,
-            news_id=news_hash,
-            is_violation=bool(impact.get("is_violation", False)),
-            affected_assets=json.dumps(impact.get("affected_assets", [])),
-            sentiment_score=impact.get("sentiment_score", 0.0),
-            conflict_reason=impact.get("conflict_reason", ""),
-            updated_at=datetime.datetime.utcnow()
-        )
-        session.merge(db_verdict)
-        session.commit()
-        
-        return impact.get("affected_assets", []), impact.get("sentiment_score", 0.0), impact.get("conflict_reason", "")
-    finally:
-        session.close()
+    """Backward-compatible entry point: news matching is now embedding-based.
+
+    The former junior+supervisor LLM pair is replaced by the deterministic
+    tag-space relevance in evaluate_news_impact, so callers stay unchanged.
+    """
+    return evaluate_news_impact(client_id, dna_profile, news_title)
 

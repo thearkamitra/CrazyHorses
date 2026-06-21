@@ -1,7 +1,17 @@
 import os
+import sys
 import json
 import base64
+import hashlib
 import tempfile
+
+# Force UTF-8 console so logging/printing non-Latin news headlines never crashes
+# on Windows' default cp1252 stdout.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 # Load .env from the workspace root before importing modules that read env vars
 _base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -92,14 +102,25 @@ async def startup_event():
         finally:
             session.close()
 
+    async def seed_vector_store():
+        from logger import get_logger
+        logger = get_logger("startup_vector_seed")
+        try:
+            from agents import index_all_clients
+            await asyncio.to_thread(index_all_clients)
+            logger.info("Vector store seeded with clients (tags + holdings).")
+        except Exception as e:
+            logger.error(f"Vector store seeding failed: {e}")
+
     asyncio.create_task(preload_all_prices())
+    asyncio.create_task(seed_vector_store())
 
 # In-memory session state dictionary
 sessions: Dict[str, AgentWorkflowState] = {}
 
 import datetime
 from database import SessionLocal, Client, PortfolioPosition, ProcessedNews, ClientStateCache, NarrativeCache, ClientNewsVerdict
-from agents import get_or_build_client_dna
+from agents import get_or_build_client_dna, evaluate_news_with_supervisor
 from profile_update import suggest_profile_update, apply_profile_update
 from six_mcp_client import SixMcpClient, run_sync
 
@@ -154,7 +175,8 @@ def format_client_details(client: Client, state: AgentWorkflowState, total_value
         },
         "call_transcript_buffer": state.get("call_transcript_buffer", ""),
         "ui_hints": state.get("ui_hints", []),
-        "client_verbal_response": state.get("client_verbal_response", "")
+        "client_verbal_response": state.get("client_verbal_response", ""),
+        "rag_sources": state.get("rag_sources", [])
     }
 
 @app.get("/api/clients")
@@ -255,7 +277,8 @@ def run_workflow(client_id: str, transcript_add: str = "", clear: bool = False, 
                 call_transcript_buffer="",
                 ui_hints=[],
                 client_verbal_response="",
-                incoming_news_item={}
+                incoming_news_item={},
+                rag_sources=[]
             )
             
         # Update transcript buffer if new content is provided
@@ -405,6 +428,36 @@ def chat_with_client(client_id: str, payload: ChatPayload) -> Dict[str, Any]:
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+def _persist_simulated_news(headline: str) -> None:
+    """Audit an injected headline against all clients and store it in the news feed."""
+    session = SessionLocal()
+    try:
+        clients = session.query(Client).all()
+        affected_all: List[str] = []
+        reason = ""
+        sentiment = 0.0
+        for c in clients:
+            dna = get_or_build_client_dna(c.id)
+            aff, sent, rsn = evaluate_news_with_supervisor(c.id, dna, headline)
+            for asset in aff:
+                if asset not in affected_all:
+                    affected_all.append(asset)
+            # Surface the strongest (most negative) verdict in the feed.
+            if rsn and (not reason or sent < sentiment):
+                reason, sentiment = rsn, sent
+        session.merge(ProcessedNews(
+            id=hashlib.sha256(headline.encode("utf-8")).hexdigest(),
+            title=headline,
+            source="Simulated Audit",
+            timestamp=datetime.datetime.utcnow(),
+            affected_assets=json.dumps(affected_all),
+            sentiment_score=sentiment,
+            conflict_reason=reason,
+        ))
+        session.commit()
+    finally:
+        session.close()
+
 @app.post("/api/client/{client_id}/simulate-news")
 def simulate_news(client_id: str, payload: SimulateNewsPayload) -> Dict[str, Any]:
     session = SessionLocal()
@@ -418,6 +471,13 @@ def simulate_news(client_id: str, payload: SimulateNewsPayload) -> Dict[str, Any
         
         # Run workflow with incoming news item
         state = run_workflow(client_id, incoming_news_item={"title": payload.headline})
+        
+        # Persist the audited headline into the news feed so it surfaces in the UI
+        try:
+            _persist_simulated_news(payload.headline)
+        except Exception as e:
+            from logger import get_logger
+            get_logger("simulate_news").error(f"Failed to persist simulated news: {e}")
         
         return format_client_details(client, state, total_value)
     except Exception as e:

@@ -6,6 +6,9 @@ __pycache__/
 .pytest_cache/
 .env
 
+# Logs
+*.log
+
 # Temporary audio files
 *.wav
 *.webm

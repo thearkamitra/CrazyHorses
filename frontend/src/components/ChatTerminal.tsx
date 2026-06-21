@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Terminal, Send, Volume2, HelpCircle, MessageSquare } from "lucide-react";
+import { Terminal, Send, Volume2, HelpCircle, MessageSquare, BookOpen } from "lucide-react";
 import { AgentWorkflowState } from "../hooks/useAudioRecorder";
 
 interface ChatTerminalProps {
@@ -27,7 +27,15 @@ export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalPro
     );
   }
 
-  const { client_id, crm_dna, call_transcript_buffer, client_verbal_response, ui_hints } = state;
+  const { client_id, crm_dna, call_transcript_buffer, client_verbal_response, ui_hints, rag_sources } = state;
+
+  const sourceLabels: Record<string, string> = {
+    portfolio: "Portfolio",
+    cio: "CIO List",
+    news: "News",
+    verdict: "Compliance",
+    doc: "Document",
+  };
 
   // Split the buffer by space or parse it to display as a conversational bubble log
   const parseConversationLog = () => {
@@ -149,6 +157,29 @@ export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalPro
           <div>
             <div className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 mb-1">Client Verbal Response</div>
             <p className="text-xs text-zinc-700 leading-relaxed italic">&quot;{client_verbal_response}&quot;</p>
+          </div>
+        </div>
+      )}
+
+      {/* RAG retrieved sources grounding the client reply */}
+      {rag_sources && rag_sources.length > 0 && (
+        <div className="mb-4">
+          <h3 className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <BookOpen className="w-3.5 h-3.5 text-violet-500" /> Grounded on (RAG)
+          </h3>
+          <div className="space-y-1.5">
+            {rag_sources.map((src, idx) => (
+              <div
+                key={idx}
+                className="flex items-start gap-2 p-2 rounded-lg bg-violet-50/50 border border-violet-100 text-[10px] text-zinc-600"
+                title={src.content}
+              >
+                <span className="shrink-0 px-1.5 py-0.5 rounded bg-white border border-violet-200 text-violet-600 font-bold uppercase tracking-wide text-[8px]">
+                  {sourceLabels[src.source] || src.source}
+                </span>
+                <span className="line-clamp-2 leading-relaxed">{src.content}</span>
+              </div>
+            ))}
           </div>
         </div>
       )}

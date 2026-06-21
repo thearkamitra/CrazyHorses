@@ -44,6 +44,11 @@ export interface AgentWorkflowState {
   call_transcript_buffer: string;
   ui_hints: string[];
   client_verbal_response: string;
+  rag_sources: Array<{
+    source: string;
+    content: string;
+    score: number;
+  }>;
 }
 
 interface BackendClientStateResponse {
@@ -88,6 +93,11 @@ interface BackendClientStateResponse {
   call_transcript_buffer?: string;
   ui_hints?: string[];
   client_verbal_response?: string;
+  rag_sources?: Array<{
+    source?: string;
+    content?: string;
+    score?: number;
+  }>;
 }
 
 function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowState {
@@ -127,6 +137,13 @@ function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowS
     call_transcript_buffer: data.call_transcript_buffer || "",
     ui_hints: Array.isArray(data.ui_hints) ? data.ui_hints : [],
     client_verbal_response: data.client_verbal_response || "",
+    rag_sources: Array.isArray(data.rag_sources)
+      ? data.rag_sources.map((src) => ({
+          source: src.source || "doc",
+          content: src.content || "",
+          score: Number(src.score || 0),
+        }))
+      : [],
   };
 }
 

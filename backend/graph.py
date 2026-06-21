@@ -135,6 +135,8 @@ def news_trigger_node(state: AgentWorkflowState) -> Dict[str, Any]:
             ClientNewsVerdict.is_violation == True
         ).all()
         for v in verdicts:
+            if not v.conflict_reason:
+                continue
             news_item = session.query(ProcessedNews).filter(ProcessedNews.id == v.news_id).first()
             news_title = news_item.title if news_item else "Compliance Violation"
             alert_title = f"Compliance Alert: {news_title[:40]}..."
@@ -416,9 +418,24 @@ def orchestrator_node(state: AgentWorkflowState) -> Dict[str, Any]:
 
     if not transcript:
         hints.append("Welcome: Speak or select a mock prompt to begin client conversation.")
-        
-    print(f"[Graph Node: Orchestrator] Resolved {len(hints)} dashboard UI hints.")
-    return {"ui_hints": hints, "client_verbal_response": response}
+
+    # RAG-grounded persona: when there is a live conversation and the LLM is
+    # configured, generate the client's reply from documents retrieved out of the
+    # vector store. Falls back to the scripted response above otherwise.
+    rag_sources = []
+    raw_transcript = state.get("call_transcript_buffer", "")
+    if raw_transcript:
+        try:
+            from agents import generate_client_response
+            crm_dna = state.get("crm_dna", {})
+            llm_response, rag_sources = generate_client_response(client_id, crm_dna, raw_transcript)
+            if llm_response:
+                response = llm_response
+        except Exception as e:
+            print(f"[Graph Node: Orchestrator] RAG persona generation failed: {e}")
+
+    print(f"[Graph Node: Orchestrator] Resolved {len(hints)} dashboard UI hints, {len(rag_sources)} RAG sources.")
+    return {"ui_hints": hints, "client_verbal_response": response, "rag_sources": rag_sources}
 
 # Define and compile the state graph
 def build_workflow() -> StateGraph:

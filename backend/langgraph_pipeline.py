@@ -9,7 +9,8 @@ from typing import Dict, Any, List
 import json
 from database import SessionLocal, ProcessedNews, PortfolioPosition, CIORecommendation
 from six_mcp_client import SixMcpClient, run_sync
-from agents import get_or_build_client_dna, generate_swap_narratives
+from agents import get_or_build_client_dna, generate_swap_narratives, ensure_clients_indexed
+import vector_store as vs
 from logger import get_logger
 
 logger = get_logger("langgraph_pipeline")
@@ -22,35 +23,20 @@ def ingest_article(article: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def match_profiles(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Find clients whose DNA possibly relates to the headline.
+    """Find clients whose tag profile relates to the headline (Qdrant vector match).
 
-    Simple heuristic: check each client's `restricted_sectors`/`restricted_esg`
-    for keywords appearing in the title. Returns list of client ids.
+    Replicates naive_eval: the headline is tagged and matched against each
+    client's stored tags. Returns client ids ranked by tag overlap.
     """
-    session = SessionLocal()
+    title = ctx["article"].get("title") or ""
+    matched: List[str] = []
     try:
-        clients = session.query(ProcessedNews).first()  # noop to ensure import
-        # simpler: walk clients table from database module
-        from database import Client, ClientDNA
-
-        rows = session.query(Client).all()
-        matched = []
-        title = (ctx["article"].get("title") or "").lower()
-        for r in rows:
-            dna = session.query(ClientDNA).filter(ClientDNA.client_id == r.id).first()
-            if not dna:
-                continue
-            # simple keyword match against restricted sectors/esg
-            restricted = json.loads(dna.restricted_sectors or "[]") + json.loads(dna.restricted_esg or "[]")
-            for term in restricted:
-                if term and term.lower() in title:
-                    matched.append(r.id)
-                    break
-
-        ctx["matched_clients"] = matched
-        return ctx
-    finally:
-        session.close()
+        ensure_clients_indexed()
+        matched = [key for key, _score, _shared in vs.clients_for_news(vs.get_qdrant_client(), title)]
+    except Exception as e:
+        logger.error(f"Vector profile match failed: {e}")
+    ctx["matched_clients"] = matched
+    return ctx
 
 
 def resolve_instruments(ctx: Dict[str, Any]) -> Dict[str, Any]:

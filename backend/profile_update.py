@@ -1,31 +1,66 @@
-"""Profile update helper: generate ClientDNA candidate from transcription
+"""Profile update helper: derive a ClientDNA candidate from a transcription
 and apply updates on manager approval.
+
+Tag association is embedding-based (vector_store), not LLM: the transcription is
+matched against the tag taxonomy and the most relevant tag labels are merged
+into the client's values. Structured exclusions are carried over unchanged.
 """
 from typing import Dict, Any
 import json
-from agents import call_llm
+import vector_store as vs
+from naive_eval import TAGS_BY_ID
 from database import SessionLocal, ClientDNA
 from logger import get_logger
 
 logger = get_logger("profile_update")
 
 
-def suggest_profile_update(client_id: str, transcription_summary: str) -> Dict[str, Any]:
-    """Call LLM to suggest a ClientDNA patch based on transcription summary.
-
-    Returns a dict with suggested fields.
-    """
-    system = "You are an expert CRM assistant. Given CRM notes produce JSON with keys: extracted_values (list), restricted_sectors (list), restricted_regions (list), restricted_esg (list), background (string), communication_style (analytical|inspiring)."
-    user = f"Client ID: {client_id}\nTranscription summary:\n{transcription_summary}\nReturn only JSON."
-    res = call_llm([{"role":"system","content":system},{"role":"user","content":user}], json_mode=True)
+def _current_dna(client_id: str) -> Dict[str, Any]:
+    session = SessionLocal()
     try:
-        if not res:
-            return {}
-        suggested = json.loads(res)
-        return suggested
+        dna = session.query(ClientDNA).filter(ClientDNA.client_id == client_id).first()
+        if not dna:
+            return {
+                "extracted_values": [],
+                "restricted_sectors": [],
+                "restricted_regions": [],
+                "restricted_esg": [],
+                "background": "",
+                "communication_style": "analytical",
+            }
+        return {
+            "extracted_values": json.loads(dna.extracted_values or "[]"),
+            "restricted_sectors": json.loads(dna.restricted_sectors or "[]"),
+            "restricted_regions": json.loads(dna.restricted_regions or "[]"),
+            "restricted_esg": json.loads(dna.restricted_esg or "[]"),
+            "background": dna.background or "",
+            "communication_style": dna.communication_style or "analytical",
+        }
+    finally:
+        session.close()
+
+
+def _tags_from_text(text: str) -> list:
+    """Most relevant tag labels for a free-text transcription (embedding-based)."""
+    try:
+        qdrant = vs.get_qdrant_client()
+        vs.ensure_tags_indexed(qdrant)
+        tag_ids = vs.news_tags(qdrant, text)
+        return [TAGS_BY_ID[t].label.split(",")[0] for t in tag_ids if t in TAGS_BY_ID]
     except Exception as e:
-        logger.error(f"Failed to parse LLM suggestion: {e}")
-        return {}
+        logger.error(f"Failed to derive tags from transcription: {e}")
+        return []
+
+
+def suggest_profile_update(client_id: str, transcription_summary: str) -> Dict[str, Any]:
+    """Suggest a ClientDNA patch by enriching values with transcription tags.
+
+    Returns a full DNA dict (so apply_profile_update preserves existing fields).
+    """
+    patch = _current_dna(client_id)
+    new_values = _tags_from_text(transcription_summary)
+    patch["extracted_values"] = list(dict.fromkeys(patch["extracted_values"] + new_values))
+    return patch
 
 
 def apply_profile_update(client_id: str, patch: Dict[str, Any]) -> bool:
