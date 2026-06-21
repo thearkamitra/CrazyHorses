@@ -13,7 +13,7 @@ interface NewsItem {
 
 interface NewsTabProps {
   newsItems: NewsItem[];
-  handleSimulateNews: (headline: string) => Promise<void>;
+  handleInjectNews: (headline: string) => Promise<void>;
   loading: boolean;
 }
 
@@ -71,7 +71,7 @@ function getImpactedClients(title: string, affectedAssets?: string): string[] {
 
 export default function NewsTab({
   newsItems,
-  handleSimulateNews,
+  handleInjectNews,
   loading
 }: NewsTabProps) {
   const [headline, setHeadline] = useState("");
@@ -89,7 +89,7 @@ export default function NewsTab({
     window.localStorage.setItem("chiron_news_last_opened", now.toString());
     return now;
   });
-  const [isSimulating, setIsSimulating] = useState(false);
+  const [isInjecting, setIsInjecting] = useState(false);
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
@@ -97,17 +97,17 @@ export default function NewsTab({
     }
   }, []);
 
-  const onSubmitSimulation = async (e: React.FormEvent) => {
+  const onSubmitInjection = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!headline.trim() || isSimulating) return;
-    setIsSimulating(true);
+    if (!headline.trim() || isInjecting) return;
+    setIsInjecting(true);
     try {
-      await handleSimulateNews(headline);
+      await handleInjectNews(headline);
       setHeadline("");
     } catch (err) {
-      console.error("Simulation failed:", err);
+      console.error("Ingestion failed:", err);
     } finally {
-      setIsSimulating(false);
+      setIsInjecting(false);
     }
   };
 
@@ -133,36 +133,36 @@ export default function NewsTab({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      {/* Simulation Box */}
+      {/* Ingestion Box */}
       <div className="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 relative overflow-hidden transition-all hover:border-zinc-300 shadow-sm">
         <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/5 rounded-full filter blur-3xl pointer-events-none" />
         
         <div className="flex items-center justify-between border-b border-zinc-100 pb-3 mb-4 flex-wrap gap-4">
           <div>
             <h3 className="text-sm font-semibold text-zinc-900 flex items-center gap-2">
-              <Sparkles className="w-4.5 h-4.5 text-emerald-500 animate-pulse" /> Live News Simulation & Audit
+              <Sparkles className="w-4.5 h-4.5 text-emerald-500 animate-pulse" /> Live News Ingestion & Audit
             </h3>
             <p className="text-[10px] text-zinc-400">Inject breaking global headlines to test real-time portfolio compliance audits.</p>
           </div>
         </div>
 
-        <form onSubmit={onSubmitSimulation} className="flex flex-col sm:flex-row items-stretch gap-3 w-full">
+        <form onSubmit={onSubmitInjection} className="flex flex-col sm:flex-row items-stretch gap-3 w-full">
           <label htmlFor="news-headline" className="sr-only">News headline</label>
           <input
             id="news-headline"
             type="text"
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
-            placeholder="Simulate/Inject breaking news headline (e.g., FDA recalls Global Pharma product lines)..."
+            placeholder="Inject breaking news headline (e.g., FDA recalls Global Pharma product lines)..."
             className="flex-1 bg-zinc-50 border border-zinc-200 hover:border-zinc-350 focus:border-zinc-300 rounded-xl px-4 py-3 text-xs text-zinc-900 placeholder-zinc-400 outline-none transition-all font-sans focus-visible:ring-2 focus-visible:ring-emerald-500/60 shadow-inner"
-            disabled={isSimulating}
+            disabled={isInjecting}
           />
           <button
             type="submit"
-            disabled={!headline.trim() || isSimulating}
+            disabled={!headline.trim() || isInjecting}
             className="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl cursor-pointer shadow transition-all shrink-0 font-sans disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           >
-            {isSimulating ? "Auditing News..." : loading ? "Refreshing Feed..." : "Audit News"}
+            {isInjecting ? "Auditing News..." : loading ? "Refreshing Feed..." : "Audit News"}
           </button>
         </form>
       </div>
@@ -176,7 +176,7 @@ export default function NewsTab({
         <div className="space-y-4">
           {compiledNews.length === 0 ? (
             <div className="p-8 rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-center text-zinc-400 text-xs">
-              No recent news has been ingested yet. Use the simulator above to inject breaking headlines.
+              No recent news has been ingested yet. Use the ingestion tool above to inject breaking headlines.
             </div>
           ) : (
             compiledNews.map((news) => {

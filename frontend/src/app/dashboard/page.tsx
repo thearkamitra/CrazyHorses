@@ -214,7 +214,7 @@ export default function Dashboard() {
           <div id="news-panel" role="tabpanel" tabIndex={0}>
             <NewsTab
             newsItems={newsItems}
-            handleSimulateNews={handleSimulateNews}
+            handleInjectNews={handleSimulateNews}
             loading={loading}
             />
           </div>

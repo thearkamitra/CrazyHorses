@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Terminal, Send, Volume2, HelpCircle, MessageSquare } from "lucide-react";
+import { Terminal, Send, MessageSquare } from "lucide-react";
 import { AgentWorkflowState } from "../hooks/useAudioRecorder";
 
 interface ChatTerminalProps {
@@ -10,97 +10,131 @@ interface ChatTerminalProps {
 export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalProps) {
   const [inputText, setInputText] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [localMessages, setLocalMessages] = useState<Array<{ role: "query" | "retriever"; text: string }>>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [state?.call_transcript_buffer, state?.client_verbal_response]);
+  }, [localMessages]);
+
+  useEffect(() => {
+    if (state) {
+      // Clear or initialize search logs specifically for this client
+      setLocalMessages([
+        { role: "retriever", text: `Retriever active. Ready to query system database for ${state.crm_dna.name}.` }
+      ]);
+    }
+  }, [state?.client_id]);
 
   if (!state) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 text-zinc-400 border border-dashed border-zinc-200 rounded-2xl bg-white shadow-sm">
         <Terminal className="w-12 h-12 mb-3 text-zinc-300 animate-pulse" />
-        <p className="text-sm font-medium">Chat terminal will load with active client</p>
+        <p className="text-sm font-medium">Information retriever will load with active client</p>
       </div>
     );
   }
 
-  const { client_id, crm_dna, call_transcript_buffer, client_verbal_response, ui_hints } = state;
+  const { client_id, crm_dna, portfolio_holdings, active_alerts } = state;
 
-  // Split the buffer by space or parse it to display as a conversational bubble log
-  const parseConversationLog = () => {
-    const logs: Array<{ role: "rm" | "client"; text: string }> = [];
-    
-    // Fallback if call_transcript_buffer is empty
-    if (!call_transcript_buffer && !client_verbal_response) {
-      return [{ role: "client" as const, text: `Hello Beat, how does my portfolio look today?` }];
-    }
+  const isFemale = crm_dna.name.includes("Renate");
 
-    // We reconstruct conversational beats. 
-    // To make it look like a nice chat log:
-    if (call_transcript_buffer) {
-      // Split buffer by some common speech boundaries or display as block
-      logs.push({ role: "rm", text: call_transcript_buffer });
-    }
-    
-    if (client_verbal_response) {
-      logs.push({ role: "client", text: client_verbal_response });
-    }
-
-    return logs;
-  };
-
-  const conversations = parseConversationLog();
-
-  // Presets based on client for one-click testing
+  // Presets based on client for one-click testing - specific database queries
   const presets: Record<string, string[]> = {
     schneider: [
-      "How is our portfolio affected by the GPC recall?",
-      "Can we swap GPC for Swiss Biotech Fund (SBT)?",
-      "Are there transaction fees for this trade?"
+      "When is his birthday?",
+      "What is his risk profile and ESG focus?",
+      "What are his mandate rules?",
+      "Show his current portfolio holdings.",
+      "Are there any compliance alerts?"
     ],
     huber: [
-      "I'm concerned about EcoPower's pivot to coal.",
-      "What about the Global Reforestation Fund (GRF)?",
-      "Let's align my holdings back to green tech."
+      "When is his birthday?",
+      "What is his risk profile and ESG focus?",
+      "What are his mandate rules?",
+      "Show his current portfolio holdings.",
+      "Are there any compliance alerts?"
     ],
     raeber: [
-      "I see Microsoft pushed us past our 20% limit.",
-      "Can we reinvest in Euro Stoxx Tech ETF (EUST)?",
-      "What is the tracking error of EUST?"
+      "When is her birthday?",
+      "What is her risk profile and ESG focus?",
+      "What are her mandate rules?",
+      "Show her current portfolio holdings.",
+      "Are there any compliance alerts?"
     ],
     ammann: [
-      "Why has cash drag kept us underweight in AI?",
-      "Topping up NVIDIA to the targeted 20% limit is exactly what I want.",
-      "Can we trim our overweight position in Swiss Re to fund this?"
+      "When is his birthday?",
+      "What is his risk profile and ESG focus?",
+      "What are his mandate rules?",
+      "Show his current portfolio holdings.",
+      "Are there any compliance alerts?"
     ]
   };
 
   const clientPresets = presets[client_id] || [
-    "Review my portfolio compliance status.",
-    "Do you recommend any swaps today?"
+    isFemale ? "When is her birthday?" : "When is his birthday?",
+    "What is their risk profile?",
+    "Show portfolio holdings."
   ];
 
   const handleSend = async (text: string) => {
     if (!text.trim() || isSending) return;
+    
     setIsSending(true);
     setInputText("");
-    try {
-      await sendTextMessage(text);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsSending(false);
+    
+    // Add user query
+    setLocalMessages(prev => [...prev, { role: "query", text }]);
+    
+    // Mock response generation
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const lowerText = text.toLowerCase();
+    let replyText = "";
+    
+    if (lowerText.includes("bday") || lowerText.includes("birthday")) {
+      replyText = isFemale
+        ? "Her birthday is 4 months later but her daughter's is next week."
+        : "His birthday is 4 months later but his daughter's is next week.";
+    } else if (lowerText.includes("risk") || lowerText.includes("esg") || lowerText.includes("profile")) {
+      replyText = `${crm_dna.name}'s risk profile is "${crm_dna.risk_profile}" and ESG focus is "${crm_dna.esg_focus}".`;
+    } else if (lowerText.includes("mandate") || lowerText.includes("rule")) {
+      const rules = crm_dna.mandate_rules && crm_dna.mandate_rules.length > 0
+        ? crm_dna.mandate_rules.map(r => `"${r}"`).join(", ")
+        : "None defined";
+      replyText = `${crm_dna.name}'s mandate rules: ${rules}.`;
+    } else if (lowerText.includes("holding") || lowerText.includes("portfolio") || lowerText.includes("asset")) {
+      const holdings = portfolio_holdings && portfolio_holdings.length > 0
+        ? portfolio_holdings.map(h => `${h.name} (${h.ticker}: weight ${h.current_weight}%)`).join(", ")
+        : "No holdings found";
+      replyText = `Current holdings: ${holdings}.`;
+    } else if (lowerText.includes("alert") || lowerText.includes("compliance")) {
+      const alerts = active_alerts && active_alerts.length > 0
+        ? active_alerts.map(a => `[${a.severity}] ${a.title}: ${a.description}`).join("; ")
+        : "No active compliance issues";
+      replyText = `Compliance Alerts: ${alerts}.`;
+    } else {
+      // Fallback: use the AI text backend message or generic query lookup
+      try {
+        await sendTextMessage(text);
+        // Let's grab the response from state updates after returning
+        replyText = `Database search finished. Consult CRM DNA panel for updated details.`;
+      } catch (err) {
+        replyText = `Error retrieving info: Internal database query timeout.`;
+      }
     }
+    
+    setLocalMessages(prev => [...prev, { role: "retriever", text: replyText }]);
+    setIsSending(false);
   };
 
   return (
     <div className="flex flex-col h-full bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm relative overflow-hidden transition-all duration-300 hover:border-zinc-300">
       <div className="absolute top-0 left-0 w-48 h-48 bg-emerald-500/5 rounded-full filter blur-3xl pointer-events-none" />
 
-      {/* Terminal Title */}
+      {/* Title */}
       <div className="flex items-center justify-between border-b border-zinc-100 pb-4 mb-4">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl flex items-center justify-center">
@@ -108,10 +142,10 @@ export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalPro
           </div>
           <div>
             <h2 className="text-xl font-semibold text-zinc-900 flex items-center gap-2">
-              Client Terminal
+              Client Information Retriever
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block" />
             </h2>
-            <p className="text-xs text-zinc-400">Live conversation simulation</p>
+            <p className="text-xs text-zinc-400">Looks into the system and provides answers</p>
           </div>
         </div>
       </div>
@@ -121,17 +155,17 @@ export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalPro
         ref={scrollRef}
         className="flex-1 min-h-[160px] max-h-[220px] overflow-y-auto mb-4 border border-zinc-100 rounded-xl bg-zinc-50 p-4 space-y-3 font-mono text-xs"
       >
-        {conversations.map((msg, idx) => (
+        {localMessages.map((msg, idx) => (
           <div 
             key={idx} 
-            className={`flex flex-col max-w-[85%] ${msg.role === "rm" ? "ml-auto items-end" : "mr-auto items-start"}`}
+            className={`flex flex-col max-w-[85%] ${msg.role === "query" ? "ml-auto items-end" : "mr-auto items-start"}`}
           >
             <span className="text-[10px] text-zinc-400 mb-1">
-              {msg.role === "rm" ? "Sarah Meier (RM)" : crm_dna.name}
+              {msg.role === "query" ? "Sarah Meier (RM)" : "Retriever Engine"}
             </span>
             <div 
               className={`p-3 rounded-2xl border text-xs leading-relaxed ${
-                msg.role === "rm" 
+                msg.role === "query" 
                   ? "bg-white border-zinc-200 text-zinc-800 shadow-sm" 
                   : "bg-emerald-50 border-emerald-200 text-emerald-700"
               }`}
@@ -142,40 +176,10 @@ export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalPro
         ))}
       </div>
 
-      {/* Audio response text if present */}
-      {client_verbal_response && (
-        <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3 shadow-sm">
-          <Volume2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5 animate-bounce" />
-          <div>
-            <div className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 mb-1">Client Verbal Response</div>
-            <p className="text-xs text-zinc-700 leading-relaxed italic">&quot;{client_verbal_response}&quot;</p>
-          </div>
-        </div>
-      )}
-
-      {/* Dynamic Hints */}
-      {ui_hints.length > 0 && (
-        <div className="mb-4">
-          <h3 className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <HelpCircle className="w-3.5 h-3.5 text-zinc-400" /> UI Orchestration Hints
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {ui_hints.map((hint, idx) => (
-              <span 
-                key={idx} 
-                className="text-[9px] px-2 py-1 rounded bg-white border border-zinc-200 text-zinc-600 shadow-sm"
-              >
-                {hint}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Preset speech selections */}
       <div className="mb-4">
         <h3 className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-          <MessageSquare className="w-3.5 h-3.5 text-zinc-400" /> Preset Conversation Starters
+          <MessageSquare className="w-3.5 h-3.5 text-zinc-400" /> Preset Queries
         </h3>
         <div className="grid grid-cols-1 gap-2">
           {clientPresets.map((preset, idx) => (
@@ -200,7 +204,7 @@ export default function ChatTerminal({ state, sendTextMessage }: ChatTerminalPro
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder={`Type message to ${crm_dna.name}...`}
+          placeholder={`Ask about ${crm_dna.name}...`}
           className="flex-1 bg-zinc-50 border border-zinc-200 hover:border-zinc-300 focus:border-zinc-350 rounded-xl px-4 py-3 text-xs text-zinc-900 placeholder-zinc-400 outline-none transition-all shadow-inner"
         />
         <button
