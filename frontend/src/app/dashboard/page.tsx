@@ -94,24 +94,24 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col antialiased">
+    <div className="min-h-screen bg-zinc-50 text-zinc-800 flex flex-col antialiased">
       {/* Header bar */}
-      <header className="sticky top-0 z-50 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900 px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200 px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link 
             href="/"
-            className="p-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors flex items-center justify-center cursor-pointer"
+            className="p-2 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-500 hover:text-zinc-800 transition-colors flex items-center justify-center cursor-pointer shadow-sm"
             title="Return to Chiron Landing Page"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-zinc-100 to-zinc-400 flex items-center justify-center shadow-lg">
-            <Layers className="w-5 h-5 text-black" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-six-red to-six-red-hover flex items-center justify-center shadow-lg">
+            <Layers className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
-              Chiron <span className="text-[10px] uppercase bg-zinc-500/10 text-zinc-300 border border-zinc-500/20 px-1.5 py-0.5 rounded font-mono font-bold tracking-normal">RM Workbench</span>
+            <h1 className="text-lg font-bold tracking-tight text-zinc-900 flex items-center gap-1.5">
+              Chiron <span className="text-[10px] uppercase bg-zinc-100 text-zinc-700 border border-zinc-200 px-1.5 py-0.5 rounded font-mono font-bold tracking-normal">RM Workbench</span>
             </h1>
             <p className="text-[10px] text-zinc-500">Value-Led Client Relationship Co-pilot</p>
           </div>
@@ -120,21 +120,21 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
           <button
             onClick={handleResetSession}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer bg-white border-zinc-200 text-zinc-600 hover:text-zinc-800 hover:border-zinc-300 shadow-sm"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Reset Client State
           </button>
 
-          <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-400">
-            <LayoutDashboard className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-1.5 bg-white border border-zinc-200 rounded-xl px-3 py-1.5 text-xs text-zinc-600 shadow-sm">
+            <LayoutDashboard className="w-4 h-4 text-emerald-500" />
             <span>Workspace: <strong>Zurich</strong></span>
           </div>
         </div>
       </header>
 
       {/* Glassmorphic Tab switcher */}
-      <section className="bg-zinc-900/10 border-b border-zinc-900/60 p-3 sm:p-4">
+      <section className="bg-white border-b border-zinc-200 p-3 sm:p-4">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center gap-2 sm:gap-4" role="tablist" aria-label="Workbench sections">
           <button
             type="button"
@@ -144,11 +144,11 @@ export default function Dashboard() {
             onClick={() => setActiveTab("preparation")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
               activeTab === "preparation"
-                ? "bg-zinc-900 border-zinc-700 text-white shadow-lg"
-                : "bg-transparent border-transparent text-zinc-400 hover:text-zinc-200"
+                ? "bg-zinc-100 border-zinc-200 text-zinc-900 shadow-sm"
+                : "bg-transparent border-transparent text-zinc-500 hover:text-zinc-800"
             }`}
           >
-            <Calendar className="w-4 h-4 text-emerald-400" />
+            <Calendar className="w-4 h-4 text-emerald-500" />
             <span>Preparation</span>
           </button>
 
@@ -158,13 +158,13 @@ export default function Dashboard() {
             aria-selected={activeTab === "schedule"}
             aria-controls="schedule-panel"
             onClick={() => setActiveTab("schedule")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60 ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-six-red/60 ${
               activeTab === "schedule"
-                ? "bg-zinc-900 border-zinc-700 text-white shadow-lg"
-                : "bg-transparent border-transparent text-zinc-400 hover:text-zinc-200"
+                ? "bg-zinc-100 border-zinc-200 text-zinc-900 shadow-sm"
+                : "bg-transparent border-transparent text-zinc-500 hover:text-zinc-800"
             }`}
           >
-            <AlertTriangle className="w-4 h-4 text-rose-500" />
+            <AlertTriangle className="w-4 h-4 text-six-red" />
             <span>Schedule Appointment</span>
           </button>
 
@@ -176,11 +176,11 @@ export default function Dashboard() {
             onClick={() => setActiveTab("news")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
               activeTab === "news"
-                ? "bg-zinc-900 border-zinc-700 text-white shadow-lg"
-                : "bg-transparent border-transparent text-zinc-400 hover:text-zinc-200"
+                ? "bg-zinc-100 border-zinc-200 text-zinc-900 shadow-sm"
+                : "bg-transparent border-transparent text-zinc-500 hover:text-zinc-800"
             }`}
           >
-            <Newspaper className="w-4 h-4 text-emerald-400" />
+            <Newspaper className="w-4 h-4 text-emerald-500" />
             <span>News Feed</span>
           </button>
         </div>
@@ -222,10 +222,10 @@ export default function Dashboard() {
       </main>
 
       {/* Footer info bar */}
-      <footer className="border-t border-zinc-900 py-3.5 px-6 text-center text-[10px] text-zinc-600 bg-zinc-950 flex items-center justify-between">
+      <footer className="border-t border-zinc-200 py-3.5 px-6 text-center text-[10px] text-zinc-500 bg-white flex items-center justify-between">
         <span>© 2026 Chiron Wealth Systems. Client values aligned under bank investment mandates.</span>
         <span className="flex items-center gap-1">
-          System Mode: <strong className="text-zinc-500">Active Advisory Engine</strong>
+          System Mode: <strong className="text-zinc-600">Active Advisory Engine</strong>
         </span>
       </footer>
     </div>
