@@ -15,10 +15,11 @@ WORKDIR /app
 COPY . .
 
 # Install dependencies using uv into the system python environment
-RUN uv pip install --system --no-cache -r requirements.txt
+RUN uv pip install --system --no-cache -e .
 
 # Expose FastAPI default port
 EXPOSE 8000
 
 # Start Uvicorn ASGI server
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+ENV PYTHONPATH=.
+CMD ["uv", "run", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

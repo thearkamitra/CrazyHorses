@@ -2,11 +2,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List
 import os
-
-from . import database
-from . import langgraph_pipeline
-from . import profile_update
-from .six_mcp_client import SixMcpClient
+import database
+import langgraph_pipeline
+import profile_update
+from six_mcp_client import SixMcpClient
 
 app = FastAPI(title="Chiron Backend API")
 

@@ -490,7 +490,6 @@ export default function PreparationTab({
                 <ChatTerminal 
                   state={agentState} 
                   sendTextMessage={sendTextMessage} 
-                  resetState={resetState} 
                 />
               </div>
             </div>

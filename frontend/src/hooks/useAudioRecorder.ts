@@ -85,6 +85,9 @@ interface BackendClientStateResponse {
       inspiring?: string;
     };
   };
+  call_transcript_buffer?: string;
+  ui_hints?: string[];
+  client_verbal_response?: string;
 }
 
 function mapBackendClientState(data: BackendClientStateResponse): AgentWorkflowState {
