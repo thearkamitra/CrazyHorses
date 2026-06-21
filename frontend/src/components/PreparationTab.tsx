@@ -45,6 +45,7 @@ const CLIENT_METADATA: Record<string, {
     ticker: string;
     rating: string;
     reason: string;
+    swapFrom: string;
   }>;
 }> = {
   huber: {
@@ -58,13 +59,15 @@ const CLIENT_METADATA: Record<string, {
         asset: "Global Reforestation Fund",
         ticker: "GRF",
         rating: "BUY",
-        reason: "Diversified portfolio of sustainable timberlands. AA ESG rated, zero fossil-fuel exposure."
+        reason: "Diversified portfolio of sustainable timberlands. AA ESG rated, zero fossil-fuel exposure.",
+        swapFrom: "L'Oreal (OR.PA)"
       },
       {
         asset: "Swiss Clean Energy Fund",
         ticker: "SCEF",
         rating: "BUY",
-        reason: "Invests in domestic hydroelectric and solar plants. Fits high ESG mandate."
+        reason: "Invests in domestic hydroelectric and solar plants. Fits high ESG mandate.",
+        swapFrom: "Ecopower (EPC)"
       }
     ]
   },
@@ -79,13 +82,15 @@ const CLIENT_METADATA: Record<string, {
         asset: "Swiss Biotech Fund",
         ticker: "SBT",
         rating: "BUY",
-        reason: "Diversified healthcare alternative. Reduces single-stock regulatory risk while preserving sector exposure."
+        reason: "Diversified healthcare alternative. Reduces single-stock regulatory risk while preserving sector exposure.",
+        swapFrom: "Novartis (NOVN)"
       },
       {
         asset: "Roche Holding AG",
         ticker: "ROG",
         rating: "BUY",
-        reason: "High-quality dividend payer with robust diagnostics pipeline and strong corporate governance ratings."
+        reason: "High-quality dividend payer with robust diagnostics pipeline and strong corporate governance ratings.",
+        swapFrom: "Global Pharma Corp (GPC)"
       }
     ]
   },
@@ -100,13 +105,15 @@ const CLIENT_METADATA: Record<string, {
         asset: "Euro Stoxx Tech ETF",
         ticker: "EUST",
         rating: "BUY",
-        reason: "Diversified European technology equities. Restores target technology weight without exceeding US geographic exposure caps."
+        reason: "Diversified European technology equities. Restores target technology weight without exceeding US geographic exposure caps.",
+        swapFrom: "Microsoft (MSFT)"
       },
       {
         asset: "Nestle SA",
         ticker: "NESN",
         rating: "BUY",
-        reason: "Defensive consumer core. Strong balance sheet with a track record of capital protection during inflation cycles."
+        reason: "Defensive consumer core. Strong balance sheet with a track record of capital protection during inflation cycles.",
+        swapFrom: "SGS (SGSN)"
       }
     ]
   },
@@ -121,13 +128,15 @@ const CLIENT_METADATA: Record<string, {
         asset: "NVIDIA Corp (Top-Up)",
         ticker: "NVDA",
         rating: "BUY",
-        reason: "Core AI infrastructure play. Re-weights portfolio closer to target disruptive technology allocations."
+        reason: "Core AI infrastructure play. Re-weights portfolio closer to target disruptive technology allocations.",
+        swapFrom: "Swiss Re (SREN)"
       },
       {
         asset: "Microsoft Corp",
         ticker: "MSFT",
         rating: "BUY",
-        reason: "Cloud services leader. High structural growth with strong cash reserves."
+        reason: "Cloud services leader. High structural growth with strong cash reserves.",
+        swapFrom: "Geberit (GEBN)"
       }
     ]
   }
@@ -146,7 +155,9 @@ export default function PreparationTab({
   const [includeTranscript, setIncludeTranscript] = useState(false);
   const [includeManualEntry, setIncludeManualEntry] = useState(false);
   const [manualNotes, setManualNotes] = useState("");
-  const [reportSaved, setReportSaved] = useState(false);
+  const [profileUpdated, setProfileUpdated] = useState(false);
+  const [showAllHoldings, setShowAllHoldings] = useState(false);
+  const [transcriptFile, setTranscriptFile] = useState<File | null>(null);
 
   // 1. Sort clients by Next Appointment Date (earliest first)
   const sortedClients = [...clients].map(client => ({
@@ -175,12 +186,13 @@ export default function PreparationTab({
     );
   });
 
-  const handleSaveReport = () => {
-    setReportSaved(true);
-    setTimeout(() => setReportSaved(false), 4000);
+  const handleUpdateClientProfile = () => {
+    setProfileUpdated(true);
+    setTimeout(() => setProfileUpdated(false), 4000);
     setManualNotes("");
     setIncludeTranscript(false);
     setIncludeManualEntry(false);
+    setTranscriptFile(null);
   };
 
   return (
@@ -208,7 +220,7 @@ export default function PreparationTab({
                   aria-label={`Open ${client.name} preparation view`}
                   onClick={() => {
                     setActiveClientId(client.client_id);
-                    setReportSaved(false);
+                    setProfileUpdated(false);
                   }}
                   className={`flex flex-col text-left p-3.5 rounded-xl border transition-all cursor-pointer relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
                     isActive
@@ -304,7 +316,7 @@ export default function PreparationTab({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100">
-                        {(agentState?.portfolio_holdings || []).map((holding) => {
+                        {((agentState?.portfolio_holdings || []).slice(0, showAllHoldings ? undefined : 5)).map((holding) => {
                           const absDrift = Math.abs(holding.drift);
                           const driftViolated = absDrift >= 2.0;
 
@@ -345,6 +357,15 @@ export default function PreparationTab({
                       </tbody>
                     </table>
                   </div>
+
+                  {agentState?.portfolio_holdings && agentState.portfolio_holdings.length > 5 && (
+                    <button
+                      onClick={() => setShowAllHoldings(!showAllHoldings)}
+                      className="mt-3 text-xs font-semibold text-zinc-500 hover:text-zinc-800 flex items-center justify-center gap-1 w-full py-1.5 border border-dashed border-zinc-200 rounded-xl bg-zinc-50/50 hover:bg-zinc-50 transition-all cursor-pointer"
+                    >
+                      {showAllHoldings ? "Show Less" : `Show All (${agentState.portfolio_holdings.length})`}
+                    </button>
+                  )}
                 </div>
 
                 {/* News Exposure & Sentiment */}
@@ -379,13 +400,14 @@ export default function PreparationTab({
                     )}
                   </div>
                 </div>
-              </div>
-
-              {/* CIO Recommendations */}
+              </div>              {/* CIO Recommendations */}
               <div className="bg-white border border-zinc-200 rounded-2xl p-5 transition-all hover:border-zinc-300 shadow-sm">
-                <h3 className="text-xs font-semibold text-zinc-900 border-b border-zinc-100 pb-2.5 mb-3 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-emerald-500 animate-pulse" /> CIO Recommended Buy List
+                <h3 className="text-xs font-semibold text-zinc-900 border-b border-zinc-100 pb-2.5 mb-2 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-six-red animate-pulse" /> CIO Recommended Swap List
                 </h3>
+                <p className="text-[10px] text-zinc-500 mb-3.5 leading-relaxed bg-zinc-50/50 border border-zinc-105 p-2.5 rounded-xl">
+                  <strong>Why updated:</strong> This list has been refreshed to offer compliant, high-conviction swap options that resolve active portfolio drift and ESG mandate conflicts detected for this client.
+                </p>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {activeMeta.cioRecommendations.map((rec, i) => (
@@ -395,13 +417,17 @@ export default function PreparationTab({
                           <span className="text-xs font-bold text-zinc-800">{rec.asset}</span>
                           <span className="text-[8px] text-zinc-450 font-medium">Ticker: {rec.ticker}</span>
                         </div>
-                        <span className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-emerald-550/10 text-emerald-600 border border-emerald-550/20">
-                          {rec.rating}
+                        <span className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-six-red/10 text-six-red border border-six-red/20">
+                          {rec.rating === "BUY" ? "SWAP IN" : rec.rating}
                         </span>
                       </div>
                       <p className="text-[10px] text-zinc-600 leading-normal bg-white border border-zinc-100 p-2 rounded shadow-inner">
                         {rec.reason}
                       </p>
+                      <div className="text-[9px] text-zinc-500 border-t border-dashed border-zinc-200 pt-2 flex items-center justify-between flex-wrap gap-1">
+                        <span>Swap from:</span>
+                        <span className="font-bold text-zinc-700 bg-white border border-zinc-200 px-1.5 py-0.5 rounded shadow-sm">{rec.swapFrom}</span>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -410,7 +436,7 @@ export default function PreparationTab({
               {/* Advisory Report Space */}
               <div className="bg-white border border-zinc-200 rounded-2xl p-5 transition-all hover:border-zinc-300 shadow-sm">
                 <h3 className="text-xs font-semibold text-zinc-900 border-b border-zinc-100 pb-2.5 mb-3 flex items-center gap-1.5">
-                  <ClipboardList className="w-4 h-4 text-emerald-500" /> Advisory Report Workspace
+                  <ClipboardList className="w-4 h-4 text-six-red" /> Advisory Report Workspace
                 </h3>
                 
                 <div className="space-y-3.5">
@@ -420,9 +446,9 @@ export default function PreparationTab({
                         type="checkbox"
                         checked={includeTranscript}
                         onChange={(e) => setIncludeTranscript(e.target.checked)}
-                        className="accent-emerald-500 h-3.5 w-3.5 rounded border-zinc-200 bg-white outline-0"
+                        className="accent-six-red h-3.5 w-3.5 rounded border-zinc-200 bg-white outline-0"
                       />
-                      Include Transcript
+                      Add Transcript
                     </label>
                     
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 cursor-pointer select-none">
@@ -430,7 +456,7 @@ export default function PreparationTab({
                         type="checkbox"
                         checked={includeManualEntry}
                         onChange={(e) => setIncludeManualEntry(e.target.checked)}
-                        className="accent-emerald-500 h-3.5 w-3.5 rounded border-zinc-200 bg-white outline-0"
+                        className="accent-six-red h-3.5 w-3.5 rounded border-zinc-200 bg-white outline-0"
                       />
                       Include Manual Notes
                     </label>
@@ -450,27 +476,50 @@ export default function PreparationTab({
                     </div>
                   )}
 
-                  {includeTranscript && (
-                    <div className="p-2.5 bg-zinc-50 border border-zinc-100 rounded-xl">
-                      <div className="text-[8px] uppercase font-bold text-zinc-400 flex items-center gap-1 mb-1">
-                        <Info className="w-2.5 h-2.5 text-zinc-400" /> Meeting Transcription
+                   {includeTranscript && (
+                    <div className="space-y-2">
+                      <div className="p-2.5 bg-zinc-50 border border-zinc-100 rounded-xl">
+                        <div className="text-[8px] uppercase font-bold text-zinc-400 flex items-center gap-1 mb-1">
+                          <Info className="w-2.5 h-2.5 text-zinc-400" /> Meeting Transcription
+                        </div>
+                        <p className="text-[10px] text-zinc-650 italic">
+                          {agentState?.call_transcript_buffer ? `"${agentState.call_transcript_buffer}"` : "No transcript captured in current session."}
+                        </p>
                       </div>
-                      <p className="text-[10px] text-zinc-650 italic">
-                        {agentState?.call_transcript_buffer ? `"${agentState.call_transcript_buffer}"` : "No transcript captured in current session."}
-                      </p>
+                      
+                      <div className="flex flex-col gap-1.5 p-3 bg-zinc-50 border border-zinc-200 rounded-xl">
+                        <label htmlFor="transcript-upload" className="text-[10px] uppercase font-bold text-zinc-400">
+                          Upload Transcript File
+                        </label>
+                        <input
+                          id="transcript-upload"
+                          type="file"
+                          accept=".txt,.doc,.docx,.pdf"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) setTranscriptFile(file);
+                          }}
+                          className="text-xs text-zinc-600 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-zinc-200 file:text-zinc-700 hover:file:bg-zinc-300 file:cursor-pointer cursor-pointer"
+                        />
+                        {transcriptFile && (
+                          <span className="text-[10px] text-six-red font-semibold flex items-center gap-1 mt-0.5">
+                            Selected: {transcriptFile.name} ({(transcriptFile.size / 1024).toFixed(1)} KB)
+                          </span>
+                        )}
+                      </div>
                     </div>
                   )}
 
                   <div className="flex items-center gap-4">
                     <button
-                      onClick={handleSaveReport}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow hover:scale-[1.01] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+                      onClick={handleUpdateClientProfile}
+                      className="px-4 py-2 rounded-xl bg-six-red hover:bg-six-red-hover text-white font-bold text-xs shadow hover:scale-[1.01] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-six-red/60"
                     >
-                      Save Report
+                      Update Client Profile
                     </button>
-                    {reportSaved && (
-                      <div className="text-xs text-emerald-600 font-semibold flex items-center gap-1.5 animate-pulse" aria-live="polite">
-                        <CheckCircle className="w-3.5 h-3.5" /> Report compiled and saved!
+                    {profileUpdated && (
+                      <div className="text-xs text-six-red font-semibold flex items-center gap-1.5 animate-pulse" aria-live="polite">
+                        <CheckCircle className="w-3.5 h-3.5" /> Client profile updated successfully!
                       </div>
                     )}
                   </div>

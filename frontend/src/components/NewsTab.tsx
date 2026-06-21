@@ -180,10 +180,6 @@ export default function NewsTab({
             </div>
           ) : (
             compiledNews.map((news) => {
-              const sentiment = news.sentiment_score ?? 0;
-              const sentimentLabel = sentiment <= -0.4 ? "Negative" : sentiment >= 0.4 ? "Positive" : "Neutral";
-              const sentimentColor = sentiment <= -0.4 ? "text-six-red bg-six-red/10 border-six-red/20" : sentiment >= 0.4 ? "text-emerald-600 bg-emerald-50 border border-emerald-250" : "text-zinc-650 bg-white border border-zinc-200 shadow-sm";
-
               return (
                 <div 
                   key={news.id} 
@@ -207,9 +203,6 @@ export default function NewsTab({
                     </span>
                     <span className="text-[9px] text-zinc-400 font-medium">
                       {news.timestamp ? new Date(news.timestamp).toLocaleString() : "recent"}
-                    </span>
-                    <span className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-wider border ${sentimentColor}`}>
-                      {sentimentLabel} ({sentiment.toFixed(2)})
                     </span>
                   </div>
 

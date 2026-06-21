@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { ArrowRight, AlertTriangle, TrendingDown, CheckCircle, RefreshCw } from "lucide-react";
 import { AgentWorkflowState } from "../hooks/useAudioRecorder";
 
@@ -7,6 +7,8 @@ interface PortfolioSwapProps {
 }
 
 export default function PortfolioSwap({ state }: PortfolioSwapProps) {
+  const [showAllHoldings, setShowAllHoldings] = useState(false);
+
   if (!state || !state.portfolio_holdings || state.portfolio_holdings.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 text-zinc-400 border border-dashed border-zinc-200 rounded-2xl bg-white shadow-sm">
@@ -50,7 +52,7 @@ export default function PortfolioSwap({ state }: PortfolioSwapProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
-            {portfolio_holdings.map((holding) => {
+            {portfolio_holdings.slice(0, showAllHoldings ? undefined : 5).map((holding) => {
               const absDrift = Math.abs(holding.drift);
               const driftViolated = absDrift >= 2.0;
 
@@ -106,6 +108,15 @@ export default function PortfolioSwap({ state }: PortfolioSwapProps) {
           </tbody>
         </table>
       </div>
+
+      {portfolio_holdings.length > 5 && (
+        <button
+          onClick={() => setShowAllHoldings(!showAllHoldings)}
+          className="mb-6 text-xs font-semibold text-zinc-500 hover:text-zinc-800 flex items-center justify-center gap-1 w-full py-1.5 border border-dashed border-zinc-200 rounded-xl bg-zinc-50/50 hover:bg-zinc-50 transition-all cursor-pointer"
+        >
+          {showAllHoldings ? "Show Less" : `Show All (${portfolio_holdings.length})`}
+        </button>
+      )}
 
       {/* Proposed Asset Swap Card */}
       {activeSwap && (

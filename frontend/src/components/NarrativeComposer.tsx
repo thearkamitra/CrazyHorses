@@ -6,6 +6,90 @@ interface NarrativeComposerProps {
   state: AgentWorkflowState | null;
 }
 
+function parseInline(text: string): React.ReactNode {
+  // Bold **text**
+  const parts = text.split(/(\*\*.*?\*\*)/g);
+  return (
+    <>
+      {parts.map((part, idx) => {
+        if (part.startsWith("**") && part.endsWith("**")) {
+          return <strong key={idx} className="font-bold text-zinc-950">{part.slice(2, -2)}</strong>;
+        }
+        // Check for inline code `code`
+        const codeParts = part.split(/(`.*?`)/g);
+        return (
+          <React.Fragment key={idx}>
+            {codeParts.map((cPart, cIdx) => {
+              if (cPart.startsWith("`") && cPart.endsWith("`")) {
+                return (
+                  <code key={cIdx} className="bg-zinc-100 text-zinc-900 px-1 py-0.5 rounded font-mono text-[10px]">
+                    {cPart.slice(1, -1)}
+                  </code>
+                );
+              }
+              return cPart;
+            })}
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+function parseMarkdown(text: string): React.ReactNode[] {
+  return text.split("\n").map((line, idx) => {
+    // Check if header
+    if (line.startsWith("### ")) {
+      return (
+        <h4 key={idx} className="text-xs font-bold mt-3 mb-1 text-zinc-900">
+          {parseInline(line.slice(4))}
+        </h4>
+      );
+    }
+    if (line.startsWith("## ")) {
+      return (
+        <h3 key={idx} className="text-sm font-bold mt-4 mb-1.5 text-zinc-900">
+          {parseInline(line.slice(3))}
+        </h3>
+      );
+    }
+    if (line.startsWith("# ")) {
+      return (
+        <h2 key={idx} className="text-base font-bold mt-5 mb-2 text-zinc-900">
+          {parseInline(line.slice(2))}
+        </h2>
+      );
+    }
+    // Check if list item
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      return (
+        <li key={idx} className="list-disc ml-5 my-0.5 text-xs text-zinc-800">
+          {parseInline(line.slice(2))}
+        </li>
+      );
+    }
+    // Check if numbered list item
+    const numMatch = line.match(/^(\d+)\.\s(.*)/);
+    if (numMatch) {
+      return (
+        <li key={idx} className="list-decimal ml-5 my-0.5 text-xs text-zinc-800" value={parseInt(numMatch[1], 10)}>
+          {parseInline(numMatch[2])}
+        </li>
+      );
+    }
+    // Empty line
+    if (!line.trim()) {
+      return <div key={idx} className="h-2" />;
+    }
+    // Regular paragraph
+    return (
+      <p key={idx} className="text-xs my-1 text-zinc-850 leading-relaxed">
+        {parseInline(line)}
+      </p>
+    );
+  });
+}
+
 export default function NarrativeComposer({ state }: NarrativeComposerProps) {
   const [copiedType, setCopiedType] = useState<string | null>(null);
 
@@ -73,9 +157,11 @@ export default function NarrativeComposer({ state }: NarrativeComposerProps) {
               </button>
             )}
           </div>
-          <div className="flex-1 text-sm leading-relaxed text-zinc-700 overflow-y-auto max-h-[520px] pr-1 font-mono text-xs">
+          <div className="flex-1 text-sm leading-relaxed text-zinc-800 overflow-y-auto max-h-[520px] pr-1">
             {analyticalText ? (
-              analyticalText
+              <div className="space-y-1 font-sans">
+                {parseMarkdown(analyticalText)}
+              </div>
             ) : (
               <span className="text-zinc-400 italic">No narrative copy available.</span>
             )}
