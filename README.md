@@ -86,19 +86,24 @@ PHOENIQS_MODEL=inference-gpt-oss-120b
 
 ### Backend API (FastAPI)
 
-The backend exposes a small HTTP API used by the frontend and admin tools. Start it with the same command above (the server module is `backend.api:app` when running from the workspace root):
+The backend exposes the HTTP API used by the frontend and admin tools. The server module is `app:app` and must be started from the `backend/` directory (imports are flat, e.g. `from state import ...`):
 
 ```bash
 cd backend
 source .venv/bin/activate
-uvicorn backend.api:app --port 8000 --reload
+uvicorn app:app --port 8000 --reload
 ```
 
 Endpoints:
+- `GET /api/clients` — list available client personas.
+- `GET /api/client/{client_id}` — full CRM + portfolio state for a client (query param `refresh`).
+- `POST /api/client/{client_id}/chat` — body `{message}`; appends to the transcript and re-runs the workflow.
+- `POST /api/client/{client_id}/reset` — reset the cached state graph for a client.
+- `POST /api/client/{client_id}/simulate-news` — body `{headline}`; runs a supervisor compliance check.
 - `GET /api/news/recent` — list recent `ProcessedNews` rows (query param `limit`).
 - `GET /api/clients/{client_id}/portfolio` — return client profile and portfolio positions.
-- `POST /api/profile/suggest` — body `{client_id, transcription: {summary: "..."}}` returns a suggested `ClientDNA` patch.
-- `POST /api/profile/apply` — body `{client_id, patch: {...}}` applies the approved profile patch to the DB.
+- `POST /api/profile/suggest?client_id=...` — body `{summary}` (or `{transcription: {summary}}`) returns a suggested `ClientDNA` patch.
+- `POST /api/profile/apply?client_id=...` — body `{patch: {...}}` applies the approved profile patch to the DB.
 - `GET /api/health` — quick health checks for Phoeniqs, SIX MCP config, and DB connectivity.
 - `GET /api/resolve?q=search` — convenience endpoint that calls the SixMcpClient resolver.
 

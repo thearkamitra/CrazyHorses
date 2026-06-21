@@ -29,3 +29,6 @@ external_codebase/
 
 research/
 backend/.venv/
+
+# Personal scratch/testing area (scripts, samples, local vector store)
+/ztemp

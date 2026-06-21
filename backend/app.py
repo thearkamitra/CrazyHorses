@@ -2,6 +2,17 @@ import os
 import json
 import base64
 import tempfile
+
+# Load .env from the workspace root before importing modules that read env vars
+_base_dir = os.path.dirname(os.path.abspath(__file__))
+_env_path = os.path.join(os.path.abspath(os.path.join(_base_dir, "..")), ".env")
+if os.path.exists(_env_path):
+    with open(_env_path, "r") as _f:
+        for _line in _f:
+            if "=" in _line and not _line.startswith("#"):
+                _k, _v = _line.strip().split("=", 1)
+                os.environ.setdefault(_k.strip(), _v.strip())
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -90,7 +101,7 @@ import datetime
 from database import SessionLocal, Client, PortfolioPosition, ProcessedNews, ClientStateCache, NarrativeCache, ClientNewsVerdict
 from agents import get_or_build_client_dna
 from profile_update import suggest_profile_update, apply_profile_update
-from six_mcp_client import SixMcpClient
+from six_mcp_client import SixMcpClient, run_sync
 
 class ClientResponse(BaseModel):
     client_id: str
@@ -353,7 +364,7 @@ def health_check() -> Dict[str, Any]:
 @app.get("/api/resolve")
 def resolve_instrument(q: str):
     client = SixMcpClient()
-    return client.run_sync(client.find_instrument(q))
+    return run_sync(client.find_instrument(q))
 
 @app.post("/api/client/{client_id}/reset")
 def reset_client_state(client_id: str):

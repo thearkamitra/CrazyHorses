@@ -5581,3 +5581,583 @@ For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/St
 2026-06-20 16:20:09,357 [INFO] [background_news_agent] [COMPLIANT] Client: Julian Ammann | No conflicts detected.
 2026-06-20 16:20:09,357 [INFO] [background_news_agent] --- Compliance Check Completed ---
 2026-06-20 16:20:09,357 [INFO] [background_news_agent] Sleeping for 2 minutes...
+2026-06-21 09:09:10,316 [INFO] [startup_preloader] Preloading 37 listings for default client 'schneider'...
+2026-06-21 09:09:10,316 [WARNING] [six_mcp_client] SIX_MCP_TOKEN not configured or using placeholder. Live data calls will fallback.
+2026-06-21 09:09:10,317 [INFO] [six_mcp_client] Fetching live price for listing: 41112361_XNAS
+2026-06-21 09:09:10,320 [INFO] [six_mcp_client] EOD snapshot returned empty close for 41112361_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,321 [WARNING] [six_mcp_client] No price found for listing 41112361_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,322 [INFO] [six_mcp_client] Fetching live price for listing: 1203204_XSWX
+2026-06-21 09:09:10,323 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1203204_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,324 [WARNING] [six_mcp_client] No price found for listing 1203204_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,325 [INFO] [six_mcp_client] Fetching live price for listing: 748628_XNYS
+2026-06-21 09:09:10,325 [INFO] [six_mcp_client] EOD snapshot returned empty close for 748628_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,326 [WARNING] [six_mcp_client] No price found for listing 748628_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,326 [INFO] [six_mcp_client] Fetching live price for listing: 507170_XPAR
+2026-06-21 09:09:10,327 [INFO] [six_mcp_client] EOD snapshot returned empty close for 507170_XPAR. Trying intraday_snapshot.
+2026-06-21 09:09:10,327 [WARNING] [six_mcp_client] No price found for listing 507170_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:09:10,328 [INFO] [six_mcp_client] Fetching live price for listing: 29798540_XNAS
+2026-06-21 09:09:10,329 [INFO] [six_mcp_client] EOD snapshot returned empty close for 29798540_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,329 [WARNING] [six_mcp_client] No price found for listing 29798540_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,330 [INFO] [six_mcp_client] Fetching live price for listing: 939360_XNYS
+2026-06-21 09:09:10,330 [INFO] [six_mcp_client] EOD snapshot returned empty close for 939360_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,331 [WARNING] [six_mcp_client] No price found for listing 939360_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,331 [INFO] [six_mcp_client] Fetching live price for listing: 132844149_XNAS
+2026-06-21 09:09:10,332 [INFO] [six_mcp_client] EOD snapshot returned empty close for 132844149_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,332 [WARNING] [six_mcp_client] No price found for listing 132844149_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,333 [INFO] [six_mcp_client] Fetching live price for listing: 24476758_XSWX
+2026-06-21 09:09:10,333 [INFO] [six_mcp_client] EOD snapshot returned empty close for 24476758_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,334 [WARNING] [six_mcp_client] No price found for listing 24476758_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,335 [INFO] [six_mcp_client] Fetching live price for listing: 41879292_XSWX
+2026-06-21 09:09:10,335 [INFO] [six_mcp_client] EOD snapshot returned empty close for 41879292_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,336 [WARNING] [six_mcp_client] No price found for listing 41879292_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,336 [INFO] [six_mcp_client] Fetching live price for listing: 3886335_XSWX
+2026-06-21 09:09:10,337 [INFO] [six_mcp_client] EOD snapshot returned empty close for 3886335_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,338 [WARNING] [six_mcp_client] No price found for listing 3886335_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,338 [INFO] [six_mcp_client] Fetching live price for listing: 808963_XNYS
+2026-06-21 09:09:10,339 [INFO] [six_mcp_client] EOD snapshot returned empty close for 808963_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,339 [WARNING] [six_mcp_client] No price found for listing 808963_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,340 [INFO] [six_mcp_client] Fetching live price for listing: 1200526_XSWX
+2026-06-21 09:09:10,340 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1200526_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,341 [WARNING] [six_mcp_client] No price found for listing 1200526_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,341 [INFO] [six_mcp_client] Fetching live price for listing: 2282206_XNYS
+2026-06-21 09:09:10,342 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2282206_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,342 [WARNING] [six_mcp_client] No price found for listing 2282206_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,343 [INFO] [six_mcp_client] Fetching live price for listing: 322646_XETR
+2026-06-21 09:09:10,343 [INFO] [six_mcp_client] EOD snapshot returned empty close for 322646_XETR. Trying intraday_snapshot.
+2026-06-21 09:09:10,344 [WARNING] [six_mcp_client] No price found for listing 322646_XETR (EOD and Intraday returned empty).
+2026-06-21 09:09:10,344 [INFO] [six_mcp_client] Fetching live price for listing: 1161460_XNYS
+2026-06-21 09:09:10,345 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1161460_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,346 [WARNING] [six_mcp_client] No price found for listing 1161460_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,346 [INFO] [six_mcp_client] Fetching live price for listing: 345952_XETR
+2026-06-21 09:09:10,346 [INFO] [six_mcp_client] EOD snapshot returned empty close for 345952_XETR. Trying intraday_snapshot.
+2026-06-21 09:09:10,347 [WARNING] [six_mcp_client] No price found for listing 345952_XETR (EOD and Intraday returned empty).
+2026-06-21 09:09:10,347 [INFO] [six_mcp_client] Fetching live price for listing: 724641_XNYS
+2026-06-21 09:09:10,348 [INFO] [six_mcp_client] EOD snapshot returned empty close for 724641_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,348 [WARNING] [six_mcp_client] No price found for listing 724641_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,349 [INFO] [six_mcp_client] Fetching live price for listing: 124625792_XNAS
+2026-06-21 09:09:10,350 [INFO] [six_mcp_client] EOD snapshot returned empty close for 124625792_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,350 [WARNING] [six_mcp_client] No price found for listing 124625792_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,351 [INFO] [six_mcp_client] Fetching live price for listing: 3017040_XSWX
+2026-06-21 09:09:10,351 [INFO] [six_mcp_client] EOD snapshot returned empty close for 3017040_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,352 [WARNING] [six_mcp_client] No price found for listing 3017040_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,353 [INFO] [six_mcp_client] Fetching live price for listing: 645156_XNAS
+2026-06-21 09:09:10,353 [INFO] [six_mcp_client] EOD snapshot returned empty close for 645156_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,354 [WARNING] [six_mcp_client] No price found for listing 645156_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,354 [INFO] [six_mcp_client] Fetching live price for listing: 19531091_XAMS
+2026-06-21 09:09:10,355 [INFO] [six_mcp_client] EOD snapshot returned empty close for 19531091_XAMS. Trying intraday_snapshot.
+2026-06-21 09:09:10,355 [WARNING] [six_mcp_client] No price found for listing 19531091_XAMS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,356 [INFO] [six_mcp_client] Fetching live price for listing: 129508879_XCSE
+2026-06-21 09:09:10,356 [INFO] [six_mcp_client] EOD snapshot returned empty close for 129508879_XCSE. Trying intraday_snapshot.
+2026-06-21 09:09:10,357 [WARNING] [six_mcp_client] No price found for listing 129508879_XCSE (EOD and Intraday returned empty).
+2026-06-21 09:09:10,357 [INFO] [six_mcp_client] Fetching live price for listing: 1221405_XSWX
+2026-06-21 09:09:10,358 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1221405_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,359 [WARNING] [six_mcp_client] No price found for listing 1221405_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,359 [INFO] [six_mcp_client] Fetching live price for listing: 912499_XNYS
+2026-06-21 09:09:10,360 [INFO] [six_mcp_client] EOD snapshot returned empty close for 912499_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,360 [WARNING] [six_mcp_client] No price found for listing 912499_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,361 [INFO] [six_mcp_client] Fetching live price for listing: 11448018_XNAS
+2026-06-21 09:09:10,362 [INFO] [six_mcp_client] EOD snapshot returned empty close for 11448018_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,362 [WARNING] [six_mcp_client] No price found for listing 11448018_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,363 [INFO] [six_mcp_client] Fetching live price for listing: 827766_XETR
+2026-06-21 09:09:10,363 [INFO] [six_mcp_client] EOD snapshot returned empty close for 827766_XETR. Trying intraday_snapshot.
+2026-06-21 09:09:10,364 [WARNING] [six_mcp_client] No price found for listing 827766_XETR (EOD and Intraday returned empty).
+2026-06-21 09:09:10,364 [INFO] [six_mcp_client] Fetching live price for listing: 947556_XNYS
+2026-06-21 09:09:10,365 [INFO] [six_mcp_client] EOD snapshot returned empty close for 947556_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,365 [WARNING] [six_mcp_client] No price found for listing 947556_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,366 [INFO] [six_mcp_client] Fetching live price for listing: 1720684_XNAS
+2026-06-21 09:09:10,366 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1720684_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,367 [WARNING] [six_mcp_client] No price found for listing 1720684_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,368 [INFO] [six_mcp_client] Fetching live price for listing: 951692_XNAS
+2026-06-21 09:09:10,369 [INFO] [six_mcp_client] EOD snapshot returned empty close for 951692_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,369 [WARNING] [six_mcp_client] No price found for listing 951692_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,370 [INFO] [six_mcp_client] Fetching live price for listing: 908440_XNAS
+2026-06-21 09:09:10,371 [INFO] [six_mcp_client] EOD snapshot returned empty close for 908440_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,371 [WARNING] [six_mcp_client] No price found for listing 908440_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,372 [INFO] [six_mcp_client] Fetching live price for listing: 3826452_XNYS
+2026-06-21 09:09:10,372 [INFO] [six_mcp_client] EOD snapshot returned empty close for 3826452_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,373 [WARNING] [six_mcp_client] No price found for listing 3826452_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,373 [INFO] [six_mcp_client] Fetching live price for listing: 1222171_XSWX
+2026-06-21 09:09:10,374 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1222171_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,374 [WARNING] [six_mcp_client] No price found for listing 1222171_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,375 [INFO] [six_mcp_client] Fetching live price for listing: 1064593_XSWX
+2026-06-21 09:09:10,375 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1064593_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,376 [WARNING] [six_mcp_client] No price found for listing 1064593_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,376 [INFO] [six_mcp_client] Fetching live price for listing: 509120_XPAR
+2026-06-21 09:09:10,377 [INFO] [six_mcp_client] EOD snapshot returned empty close for 509120_XPAR. Trying intraday_snapshot.
+2026-06-21 09:09:10,377 [WARNING] [six_mcp_client] No price found for listing 509120_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:09:10,378 [INFO] [six_mcp_client] Fetching live price for listing: 14917609_XNAS
+2026-06-21 09:09:10,378 [INFO] [six_mcp_client] EOD snapshot returned empty close for 14917609_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:10,379 [WARNING] [six_mcp_client] No price found for listing 14917609_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,380 [INFO] [six_mcp_client] Fetching live price for listing: 1107539_XSWX
+2026-06-21 09:09:10,380 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1107539_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:10,381 [WARNING] [six_mcp_client] No price found for listing 1107539_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:10,381 [INFO] [six_mcp_client] Fetching live price for listing: 516529_XNYS
+2026-06-21 09:09:10,382 [INFO] [six_mcp_client] EOD snapshot returned empty close for 516529_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:10,382 [WARNING] [six_mcp_client] No price found for listing 516529_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:10,383 [INFO] [startup_preloader] Schneider preloading completed.
+2026-06-21 09:09:15,399 [INFO] [startup_preloader] Preloading remaining 56 unique listings in background...
+2026-06-21 09:09:15,402 [INFO] [six_mcp_client] Fetching live price for listing: 12688156_XSWX
+2026-06-21 09:09:15,403 [INFO] [six_mcp_client] EOD snapshot returned empty close for 12688156_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:15,404 [WARNING] [six_mcp_client] No price found for listing 12688156_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:15,905 [INFO] [six_mcp_client] Fetching live price for listing: 903618_XNAS
+2026-06-21 09:09:15,908 [INFO] [six_mcp_client] EOD snapshot returned empty close for 903618_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:15,910 [WARNING] [six_mcp_client] No price found for listing 903618_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:16,412 [INFO] [six_mcp_client] Fetching live price for listing: 1057075_XSWX
+2026-06-21 09:09:16,416 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1057075_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:16,418 [WARNING] [six_mcp_client] No price found for listing 1057075_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:16,921 [INFO] [six_mcp_client] Fetching live price for listing: 18379378_XNAS
+2026-06-21 09:09:16,924 [INFO] [six_mcp_client] EOD snapshot returned empty close for 18379378_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:16,926 [WARNING] [six_mcp_client] No price found for listing 18379378_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:17,429 [INFO] [six_mcp_client] Fetching live price for listing: 1413346_XNAS
+2026-06-21 09:09:17,432 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1413346_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:17,434 [WARNING] [six_mcp_client] No price found for listing 1413346_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:17,937 [INFO] [six_mcp_client] Fetching live price for listing: 213743_OTCM
+2026-06-21 09:09:17,940 [INFO] [six_mcp_client] EOD snapshot returned empty close for 213743_OTCM. Trying intraday_snapshot.
+2026-06-21 09:09:17,942 [WARNING] [six_mcp_client] No price found for listing 213743_OTCM (EOD and Intraday returned empty).
+2026-06-21 09:09:18,446 [INFO] [six_mcp_client] Fetching live price for listing: 2739966_XHKG
+2026-06-21 09:09:18,449 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2739966_XHKG. Trying intraday_snapshot.
+2026-06-21 09:09:18,451 [WARNING] [six_mcp_client] No price found for listing 2739966_XHKG (EOD and Intraday returned empty).
+2026-06-21 09:09:18,955 [INFO] [six_mcp_client] Fetching live price for listing: 53175175_XSWX
+2026-06-21 09:09:18,957 [INFO] [six_mcp_client] EOD snapshot returned empty close for 53175175_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:18,958 [WARNING] [six_mcp_client] No price found for listing 53175175_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:19,461 [INFO] [six_mcp_client] Fetching live price for listing: 984101_XNAS
+2026-06-21 09:09:19,465 [INFO] [six_mcp_client] EOD snapshot returned empty close for 984101_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:19,467 [WARNING] [six_mcp_client] No price found for listing 984101_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:19,969 [INFO] [six_mcp_client] Fetching live price for listing: 56799254_XNYS
+2026-06-21 09:09:19,972 [INFO] [six_mcp_client] EOD snapshot returned empty close for 56799254_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:19,975 [WARNING] [six_mcp_client] No price found for listing 56799254_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:20,477 [INFO] [six_mcp_client] Fetching live price for listing: 874251_XSWX
+2026-06-21 09:09:20,478 [INFO] [six_mcp_client] EOD snapshot returned empty close for 874251_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:20,479 [WARNING] [six_mcp_client] No price found for listing 874251_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:20,981 [INFO] [six_mcp_client] Fetching live price for listing: 40769307_XNYS
+2026-06-21 09:09:20,983 [INFO] [six_mcp_client] EOD snapshot returned empty close for 40769307_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:20,985 [WARNING] [six_mcp_client] No price found for listing 40769307_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:21,487 [INFO] [six_mcp_client] Fetching live price for listing: 963896_XNYS
+2026-06-21 09:09:21,490 [INFO] [six_mcp_client] EOD snapshot returned empty close for 963896_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:21,492 [WARNING] [six_mcp_client] No price found for listing 963896_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:21,995 [INFO] [six_mcp_client] Fetching live price for listing: 2477074_XSWX
+2026-06-21 09:09:21,998 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2477074_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:22,001 [WARNING] [six_mcp_client] No price found for listing 2477074_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:22,504 [INFO] [six_mcp_client] Fetching live price for listing: 341960_XETR
+2026-06-21 09:09:22,506 [INFO] [six_mcp_client] EOD snapshot returned empty close for 341960_XETR. Trying intraday_snapshot.
+2026-06-21 09:09:22,507 [WARNING] [six_mcp_client] No price found for listing 341960_XETR (EOD and Intraday returned empty).
+2026-06-21 09:09:23,008 [INFO] [six_mcp_client] Fetching live price for listing: 30827865_MTAA
+2026-06-21 09:09:23,012 [INFO] [six_mcp_client] EOD snapshot returned empty close for 30827865_MTAA. Trying intraday_snapshot.
+2026-06-21 09:09:23,015 [WARNING] [six_mcp_client] No price found for listing 30827865_MTAA (EOD and Intraday returned empty).
+2026-06-21 09:09:23,517 [INFO] [six_mcp_client] Fetching live price for listing: 13029366_XSWX
+2026-06-21 09:09:23,520 [INFO] [six_mcp_client] EOD snapshot returned empty close for 13029366_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:23,523 [WARNING] [six_mcp_client] No price found for listing 13029366_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:24,025 [INFO] [six_mcp_client] Fetching live price for listing: 42119868_XAMS
+2026-06-21 09:09:24,028 [INFO] [six_mcp_client] EOD snapshot returned empty close for 42119868_XAMS. Trying intraday_snapshot.
+2026-06-21 09:09:24,033 [WARNING] [six_mcp_client] No price found for listing 42119868_XAMS (EOD and Intraday returned empty).
+2026-06-21 09:09:24,535 [INFO] [six_mcp_client] Fetching live price for listing: 1384101_XSWX
+2026-06-21 09:09:24,538 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1384101_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:24,541 [WARNING] [six_mcp_client] No price found for listing 1384101_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:25,044 [INFO] [six_mcp_client] Fetching live price for listing: 1755645_XNYS
+2026-06-21 09:09:25,047 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1755645_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:25,050 [WARNING] [six_mcp_client] No price found for listing 1755645_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:25,553 [INFO] [six_mcp_client] Fetching live price for listing: 1148406_XSWX
+2026-06-21 09:09:25,557 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1148406_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:25,560 [WARNING] [six_mcp_client] No price found for listing 1148406_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:26,062 [INFO] [six_mcp_client] Fetching live price for listing: 3109814_XNAS
+2026-06-21 09:09:26,064 [INFO] [six_mcp_client] EOD snapshot returned empty close for 3109814_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:26,066 [WARNING] [six_mcp_client] No price found for listing 3109814_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:26,568 [INFO] [six_mcp_client] Fetching live price for listing: 39723196_XNAS
+2026-06-21 09:09:26,569 [INFO] [six_mcp_client] EOD snapshot returned empty close for 39723196_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:26,570 [WARNING] [six_mcp_client] No price found for listing 39723196_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:27,072 [INFO] [six_mcp_client] Fetching live price for listing: 199805_XNYS
+2026-06-21 09:09:27,074 [INFO] [six_mcp_client] EOD snapshot returned empty close for 199805_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:27,075 [WARNING] [six_mcp_client] No price found for listing 199805_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:27,576 [INFO] [six_mcp_client] Fetching live price for listing: 2575132_XSWX
+2026-06-21 09:09:27,577 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2575132_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:27,578 [WARNING] [six_mcp_client] No price found for listing 2575132_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:28,080 [INFO] [six_mcp_client] Fetching live price for listing: 117544866_XSWX
+2026-06-21 09:09:28,081 [INFO] [six_mcp_client] EOD snapshot returned empty close for 117544866_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:28,083 [WARNING] [six_mcp_client] No price found for listing 117544866_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:28,584 [INFO] [six_mcp_client] Fetching live price for listing: 2969533_XMAD
+2026-06-21 09:09:28,586 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2969533_XMAD. Trying intraday_snapshot.
+2026-06-21 09:09:28,587 [WARNING] [six_mcp_client] No price found for listing 2969533_XMAD (EOD and Intraday returned empty).
+2026-06-21 09:09:29,089 [INFO] [six_mcp_client] Fetching live price for listing: 60141_XNAS
+2026-06-21 09:09:29,091 [INFO] [six_mcp_client] EOD snapshot returned empty close for 60141_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:29,092 [WARNING] [six_mcp_client] No price found for listing 60141_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:29,593 [INFO] [six_mcp_client] Fetching live price for listing: 47459333_XNYS
+2026-06-21 09:09:29,595 [INFO] [six_mcp_client] EOD snapshot returned empty close for 47459333_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:29,596 [WARNING] [six_mcp_client] No price found for listing 47459333_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:30,097 [INFO] [six_mcp_client] Fetching live price for listing: 919390_XNYS
+2026-06-21 09:09:30,099 [INFO] [six_mcp_client] EOD snapshot returned empty close for 919390_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:30,100 [WARNING] [six_mcp_client] No price found for listing 919390_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:30,601 [INFO] [six_mcp_client] Fetching live price for listing: 1102899_XNAS
+2026-06-21 09:09:30,603 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1102899_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:30,604 [WARNING] [six_mcp_client] No price found for listing 1102899_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:31,106 [INFO] [six_mcp_client] Fetching live price for listing: 979428_XNYS
+2026-06-21 09:09:31,107 [INFO] [six_mcp_client] EOD snapshot returned empty close for 979428_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:31,108 [WARNING] [six_mcp_client] No price found for listing 979428_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:31,609 [INFO] [six_mcp_client] Fetching live price for listing: 903037_XNYS
+2026-06-21 09:09:31,611 [INFO] [six_mcp_client] EOD snapshot returned empty close for 903037_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:31,612 [WARNING] [six_mcp_client] No price found for listing 903037_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:32,113 [INFO] [six_mcp_client] Fetching live price for listing: 1099448_XHKG
+2026-06-21 09:09:32,115 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1099448_XHKG. Trying intraday_snapshot.
+2026-06-21 09:09:32,116 [WARNING] [six_mcp_client] No price found for listing 1099448_XHKG (EOD and Intraday returned empty).
+2026-06-21 09:09:32,617 [INFO] [six_mcp_client] Fetching live price for listing: 47976949_XNAS
+2026-06-21 09:09:32,619 [INFO] [six_mcp_client] EOD snapshot returned empty close for 47976949_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:32,620 [WARNING] [six_mcp_client] No price found for listing 47976949_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:33,121 [INFO] [six_mcp_client] Fetching live price for listing: 49718937_XNAS
+2026-06-21 09:09:33,123 [INFO] [six_mcp_client] EOD snapshot returned empty close for 49718937_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:33,124 [WARNING] [six_mcp_client] No price found for listing 49718937_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:33,625 [INFO] [six_mcp_client] Fetching live price for listing: 961618_XNAS
+2026-06-21 09:09:33,627 [INFO] [six_mcp_client] EOD snapshot returned empty close for 961618_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:33,628 [WARNING] [six_mcp_client] No price found for listing 961618_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:34,128 [INFO] [six_mcp_client] Fetching live price for listing: 32303352_XNYS
+2026-06-21 09:09:34,129 [INFO] [six_mcp_client] EOD snapshot returned empty close for 32303352_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:34,130 [WARNING] [six_mcp_client] No price found for listing 32303352_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:34,631 [INFO] [six_mcp_client] Fetching live price for listing: 943981_XNYS
+2026-06-21 09:09:34,633 [INFO] [six_mcp_client] EOD snapshot returned empty close for 943981_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:34,633 [WARNING] [six_mcp_client] No price found for listing 943981_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:35,134 [INFO] [six_mcp_client] Fetching live price for listing: 25187155_XNYS
+2026-06-21 09:09:35,136 [INFO] [six_mcp_client] EOD snapshot returned empty close for 25187155_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:35,137 [WARNING] [six_mcp_client] No price found for listing 25187155_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:35,638 [INFO] [six_mcp_client] Fetching live price for listing: 18868154_XNYS
+2026-06-21 09:09:35,640 [INFO] [six_mcp_client] EOD snapshot returned empty close for 18868154_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:35,641 [WARNING] [six_mcp_client] No price found for listing 18868154_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:36,142 [INFO] [six_mcp_client] Fetching live price for listing: 11730015_XETR
+2026-06-21 09:09:36,143 [INFO] [six_mcp_client] EOD snapshot returned empty close for 11730015_XETR. Trying intraday_snapshot.
+2026-06-21 09:09:36,144 [WARNING] [six_mcp_client] No price found for listing 11730015_XETR (EOD and Intraday returned empty).
+2026-06-21 09:09:36,645 [INFO] [six_mcp_client] Fetching live price for listing: 40656108_XNAS
+2026-06-21 09:09:36,651 [INFO] [six_mcp_client] EOD snapshot returned empty close for 40656108_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:36,652 [WARNING] [six_mcp_client] No price found for listing 40656108_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:37,154 [INFO] [six_mcp_client] Fetching live price for listing: 964930_XNAS
+2026-06-21 09:09:37,156 [INFO] [six_mcp_client] EOD snapshot returned empty close for 964930_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:37,156 [WARNING] [six_mcp_client] No price found for listing 964930_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:37,659 [INFO] [six_mcp_client] Fetching live price for listing: 903472_XNAS
+2026-06-21 09:09:37,662 [INFO] [six_mcp_client] EOD snapshot returned empty close for 903472_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:37,664 [WARNING] [six_mcp_client] No price found for listing 903472_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:38,165 [INFO] [six_mcp_client] Fetching live price for listing: 919477_XNYS
+2026-06-21 09:09:38,167 [INFO] [six_mcp_client] EOD snapshot returned empty close for 919477_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:38,168 [WARNING] [six_mcp_client] No price found for listing 919477_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:38,669 [INFO] [six_mcp_client] Fetching live price for listing: 699381_XPAR
+2026-06-21 09:09:38,672 [INFO] [six_mcp_client] EOD snapshot returned empty close for 699381_XPAR. Trying intraday_snapshot.
+2026-06-21 09:09:38,674 [WARNING] [six_mcp_client] No price found for listing 699381_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:09:39,178 [INFO] [six_mcp_client] Fetching live price for listing: 36244719_XNAS
+2026-06-21 09:09:39,180 [INFO] [six_mcp_client] EOD snapshot returned empty close for 36244719_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:39,181 [WARNING] [six_mcp_client] No price found for listing 36244719_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:39,683 [INFO] [six_mcp_client] Fetching live price for listing: 982352_XLON
+2026-06-21 09:09:39,686 [INFO] [six_mcp_client] EOD snapshot returned empty close for 982352_XLON. Trying intraday_snapshot.
+2026-06-21 09:09:39,688 [WARNING] [six_mcp_client] No price found for listing 982352_XLON (EOD and Intraday returned empty).
+2026-06-21 09:09:40,190 [INFO] [six_mcp_client] Fetching live price for listing: 31186490_XSWX
+2026-06-21 09:09:40,192 [INFO] [six_mcp_client] EOD snapshot returned empty close for 31186490_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:40,194 [WARNING] [six_mcp_client] No price found for listing 31186490_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:40,696 [INFO] [six_mcp_client] Fetching live price for listing: 42826115_XNAS
+2026-06-21 09:09:40,704 [INFO] [six_mcp_client] EOD snapshot returned empty close for 42826115_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:40,707 [WARNING] [six_mcp_client] No price found for listing 42826115_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:41,211 [INFO] [six_mcp_client] Fetching live price for listing: 11363205_XNYS
+2026-06-21 09:09:41,213 [INFO] [six_mcp_client] EOD snapshot returned empty close for 11363205_XNYS. Trying intraday_snapshot.
+2026-06-21 09:09:41,215 [WARNING] [six_mcp_client] No price found for listing 11363205_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:09:41,718 [INFO] [six_mcp_client] Fetching live price for listing: 2460882_XSWX
+2026-06-21 09:09:41,720 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2460882_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:41,723 [WARNING] [six_mcp_client] No price found for listing 2460882_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:42,225 [INFO] [six_mcp_client] Fetching live price for listing: 941595_XNAS
+2026-06-21 09:09:42,227 [INFO] [six_mcp_client] EOD snapshot returned empty close for 941595_XNAS. Trying intraday_snapshot.
+2026-06-21 09:09:42,228 [WARNING] [six_mcp_client] No price found for listing 941595_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:09:42,729 [INFO] [six_mcp_client] Fetching live price for listing: 502805_XPAR
+2026-06-21 09:09:42,730 [INFO] [six_mcp_client] EOD snapshot returned empty close for 502805_XPAR. Trying intraday_snapshot.
+2026-06-21 09:09:42,731 [WARNING] [six_mcp_client] No price found for listing 502805_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:09:43,233 [INFO] [six_mcp_client] Fetching live price for listing: 24122208_XSWX
+2026-06-21 09:09:43,235 [INFO] [six_mcp_client] EOD snapshot returned empty close for 24122208_XSWX. Trying intraday_snapshot.
+2026-06-21 09:09:43,236 [WARNING] [six_mcp_client] No price found for listing 24122208_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:09:43,738 [INFO] [startup_preloader] All preloading completed successfully.
+2026-06-21 09:13:22,089 [WARNING] [six_mcp_client] SIX_MCP_TOKEN not configured or using placeholder. Live data calls will fallback.
+2026-06-21 09:13:22,092 [INFO] [six_mcp_client] Fetching live price for listing: 24476758_XSWX
+2026-06-21 09:13:22,093 [INFO] [six_mcp_client] Fetching live price for listing: 1222171_XSWX
+2026-06-21 09:13:22,094 [INFO] [six_mcp_client] Fetching live price for listing: 41879292_XSWX
+2026-06-21 09:13:22,094 [INFO] [six_mcp_client] Fetching live price for listing: 2575132_XSWX
+2026-06-21 09:13:22,095 [INFO] [six_mcp_client] Fetching live price for listing: 1384101_XSWX
+2026-06-21 09:13:22,096 [INFO] [six_mcp_client] Fetching live price for listing: 2460882_XSWX
+2026-06-21 09:13:22,096 [INFO] [six_mcp_client] Fetching live price for listing: 117544866_XSWX
+2026-06-21 09:13:22,097 [INFO] [six_mcp_client] Fetching live price for listing: 31186490_XSWX
+2026-06-21 09:13:22,098 [INFO] [six_mcp_client] Fetching live price for listing: 132844149_XNAS
+2026-06-21 09:13:22,098 [INFO] [six_mcp_client] Fetching live price for listing: 36244719_XNAS
+2026-06-21 09:13:22,099 [INFO] [six_mcp_client] Fetching live price for listing: 951692_XNAS
+2026-06-21 09:13:22,099 [INFO] [six_mcp_client] Fetching live price for listing: 908440_XNAS
+2026-06-21 09:13:22,100 [INFO] [six_mcp_client] Fetching live price for listing: 29798540_XNAS
+2026-06-21 09:13:22,101 [INFO] [six_mcp_client] Fetching live price for listing: 645156_XNAS
+2026-06-21 09:13:22,101 [INFO] [six_mcp_client] Fetching live price for listing: 947556_XNYS
+2026-06-21 09:13:22,168 [INFO] [six_mcp_client] Fetching live price for listing: 14917609_XNAS
+2026-06-21 09:13:22,170 [INFO] [six_mcp_client] Fetching live price for listing: 41112361_XNAS
+2026-06-21 09:13:22,171 [INFO] [six_mcp_client] Fetching live price for listing: 11448018_XNAS
+2026-06-21 09:13:22,172 [INFO] [six_mcp_client] Fetching live price for listing: 1413346_XNAS
+2026-06-21 09:13:22,172 [INFO] [six_mcp_client] Fetching live price for listing: 1755645_XNYS
+2026-06-21 09:13:22,173 [INFO] [six_mcp_client] Fetching live price for listing: 903472_XNAS
+2026-06-21 09:13:22,174 [INFO] [six_mcp_client] Fetching live price for listing: 979428_XNYS
+2026-06-21 09:13:22,175 [INFO] [six_mcp_client] Fetching live price for listing: 18868154_XNYS
+2026-06-21 09:13:22,176 [INFO] [six_mcp_client] Fetching live price for listing: 40656108_XNAS
+2026-06-21 09:13:22,176 [INFO] [six_mcp_client] Fetching live price for listing: 964930_XNAS
+2026-06-21 09:13:22,177 [INFO] [six_mcp_client] Fetching live price for listing: 941595_XNAS
+2026-06-21 09:13:22,177 [INFO] [six_mcp_client] Fetching live price for listing: 60141_XNAS
+2026-06-21 09:13:22,178 [INFO] [six_mcp_client] Fetching live price for listing: 47459333_XNYS
+2026-06-21 09:13:22,179 [INFO] [six_mcp_client] Fetching live price for listing: 32303352_XNYS
+2026-06-21 09:13:22,179 [INFO] [six_mcp_client] Fetching live price for listing: 47976949_XNAS
+2026-06-21 09:13:22,180 [INFO] [six_mcp_client] Fetching live price for listing: 18379378_XNAS
+2026-06-21 09:13:22,180 [INFO] [six_mcp_client] Fetching live price for listing: 24122208_XSWX
+2026-06-21 09:13:22,181 [INFO] [six_mcp_client] Fetching live price for listing: 56799254_XNYS
+2026-06-21 09:13:22,182 [INFO] [six_mcp_client] Fetching live price for listing: 49718937_XNAS
+2026-06-21 09:13:22,182 [INFO] [six_mcp_client] Fetching live price for listing: 19531091_XAMS
+2026-06-21 09:13:22,183 [INFO] [six_mcp_client] Fetching live price for listing: 345952_XETR
+2026-06-21 09:13:22,183 [INFO] [six_mcp_client] Fetching live price for listing: 129508879_XCSE
+2026-06-21 09:13:22,184 [INFO] [six_mcp_client] Fetching live price for listing: 507170_XPAR
+2026-06-21 09:13:22,185 [INFO] [six_mcp_client] Fetching live price for listing: 40769307_XNYS
+2026-06-21 09:13:22,185 [INFO] [six_mcp_client] Fetching live price for listing: 509120_XPAR
+2026-06-21 09:13:22,186 [INFO] [six_mcp_client] Fetching live price for listing: 30827865_MTAA
+2026-06-21 09:13:22,187 [INFO] [six_mcp_client] Fetching live price for listing: 42119868_XAMS
+2026-06-21 09:13:22,188 [INFO] [six_mcp_client] Fetching live price for listing: 11730015_XETR
+2026-06-21 09:13:22,189 [INFO] [six_mcp_client] Fetching live price for listing: 39723196_XNAS
+2026-06-21 09:13:22,189 [INFO] [six_mcp_client] Fetching live price for listing: 199805_XNYS
+2026-06-21 09:13:22,190 [INFO] [six_mcp_client] Fetching live price for listing: 1102899_XNAS
+2026-06-21 09:13:22,191 [INFO] [six_mcp_client] Fetching live price for listing: 724641_XNYS
+2026-06-21 09:13:22,191 [INFO] [six_mcp_client] Fetching live price for listing: 3109814_XNAS
+2026-06-21 09:13:22,192 [INFO] [six_mcp_client] Fetching live price for listing: 42826115_XNAS
+2026-06-21 09:13:22,193 [INFO] [six_mcp_client] EOD snapshot returned empty close for 24476758_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,194 [WARNING] [six_mcp_client] No price found for listing 24476758_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,195 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1222171_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,196 [WARNING] [six_mcp_client] No price found for listing 1222171_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,196 [INFO] [six_mcp_client] EOD snapshot returned empty close for 41879292_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,197 [WARNING] [six_mcp_client] No price found for listing 41879292_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,198 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2575132_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,198 [WARNING] [six_mcp_client] No price found for listing 2575132_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,199 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1384101_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,199 [WARNING] [six_mcp_client] No price found for listing 1384101_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,200 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2460882_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,201 [WARNING] [six_mcp_client] No price found for listing 2460882_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,202 [INFO] [six_mcp_client] EOD snapshot returned empty close for 117544866_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,203 [WARNING] [six_mcp_client] No price found for listing 117544866_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,203 [INFO] [six_mcp_client] EOD snapshot returned empty close for 31186490_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,204 [WARNING] [six_mcp_client] No price found for listing 31186490_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,204 [INFO] [six_mcp_client] EOD snapshot returned empty close for 132844149_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,205 [WARNING] [six_mcp_client] No price found for listing 132844149_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,206 [INFO] [six_mcp_client] EOD snapshot returned empty close for 36244719_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,207 [WARNING] [six_mcp_client] No price found for listing 36244719_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,207 [INFO] [six_mcp_client] EOD snapshot returned empty close for 951692_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,208 [WARNING] [six_mcp_client] No price found for listing 951692_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,209 [INFO] [six_mcp_client] EOD snapshot returned empty close for 908440_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,210 [WARNING] [six_mcp_client] No price found for listing 908440_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,210 [INFO] [six_mcp_client] EOD snapshot returned empty close for 29798540_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,211 [WARNING] [six_mcp_client] No price found for listing 29798540_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,212 [INFO] [six_mcp_client] EOD snapshot returned empty close for 645156_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,212 [WARNING] [six_mcp_client] No price found for listing 645156_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,213 [INFO] [six_mcp_client] EOD snapshot returned empty close for 947556_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,213 [WARNING] [six_mcp_client] No price found for listing 947556_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,214 [INFO] [six_mcp_client] EOD snapshot returned empty close for 14917609_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,215 [WARNING] [six_mcp_client] No price found for listing 14917609_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,215 [INFO] [six_mcp_client] EOD snapshot returned empty close for 41112361_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,216 [WARNING] [six_mcp_client] No price found for listing 41112361_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,216 [INFO] [six_mcp_client] EOD snapshot returned empty close for 11448018_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,217 [WARNING] [six_mcp_client] No price found for listing 11448018_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,218 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1413346_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,218 [WARNING] [six_mcp_client] No price found for listing 1413346_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,219 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1755645_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,220 [WARNING] [six_mcp_client] No price found for listing 1755645_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,220 [INFO] [six_mcp_client] EOD snapshot returned empty close for 903472_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,221 [WARNING] [six_mcp_client] No price found for listing 903472_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,222 [INFO] [six_mcp_client] EOD snapshot returned empty close for 979428_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,222 [WARNING] [six_mcp_client] No price found for listing 979428_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,223 [INFO] [six_mcp_client] EOD snapshot returned empty close for 18868154_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,224 [WARNING] [six_mcp_client] No price found for listing 18868154_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,224 [INFO] [six_mcp_client] EOD snapshot returned empty close for 40656108_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,225 [WARNING] [six_mcp_client] No price found for listing 40656108_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,225 [INFO] [six_mcp_client] EOD snapshot returned empty close for 964930_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,226 [WARNING] [six_mcp_client] No price found for listing 964930_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,226 [INFO] [six_mcp_client] EOD snapshot returned empty close for 941595_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,227 [WARNING] [six_mcp_client] No price found for listing 941595_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,228 [INFO] [six_mcp_client] EOD snapshot returned empty close for 60141_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,229 [WARNING] [six_mcp_client] No price found for listing 60141_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,229 [INFO] [six_mcp_client] EOD snapshot returned empty close for 47459333_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,230 [WARNING] [six_mcp_client] No price found for listing 47459333_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,230 [INFO] [six_mcp_client] EOD snapshot returned empty close for 32303352_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,231 [WARNING] [six_mcp_client] No price found for listing 32303352_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,232 [INFO] [six_mcp_client] EOD snapshot returned empty close for 47976949_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,232 [WARNING] [six_mcp_client] No price found for listing 47976949_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,233 [INFO] [six_mcp_client] EOD snapshot returned empty close for 18379378_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,233 [WARNING] [six_mcp_client] No price found for listing 18379378_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,234 [INFO] [six_mcp_client] EOD snapshot returned empty close for 24122208_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,235 [WARNING] [six_mcp_client] No price found for listing 24122208_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,236 [INFO] [six_mcp_client] EOD snapshot returned empty close for 56799254_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,237 [WARNING] [six_mcp_client] No price found for listing 56799254_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,237 [INFO] [six_mcp_client] EOD snapshot returned empty close for 49718937_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,238 [WARNING] [six_mcp_client] No price found for listing 49718937_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,239 [INFO] [six_mcp_client] EOD snapshot returned empty close for 19531091_XAMS. Trying intraday_snapshot.
+2026-06-21 09:13:22,239 [WARNING] [six_mcp_client] No price found for listing 19531091_XAMS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,240 [INFO] [six_mcp_client] EOD snapshot returned empty close for 345952_XETR. Trying intraday_snapshot.
+2026-06-21 09:13:22,241 [WARNING] [six_mcp_client] No price found for listing 345952_XETR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,241 [INFO] [six_mcp_client] EOD snapshot returned empty close for 129508879_XCSE. Trying intraday_snapshot.
+2026-06-21 09:13:22,242 [WARNING] [six_mcp_client] No price found for listing 129508879_XCSE (EOD and Intraday returned empty).
+2026-06-21 09:13:22,243 [INFO] [six_mcp_client] EOD snapshot returned empty close for 507170_XPAR. Trying intraday_snapshot.
+2026-06-21 09:13:22,243 [WARNING] [six_mcp_client] No price found for listing 507170_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,244 [INFO] [six_mcp_client] EOD snapshot returned empty close for 40769307_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,245 [WARNING] [six_mcp_client] No price found for listing 40769307_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,245 [INFO] [six_mcp_client] EOD snapshot returned empty close for 509120_XPAR. Trying intraday_snapshot.
+2026-06-21 09:13:22,246 [WARNING] [six_mcp_client] No price found for listing 509120_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,246 [INFO] [six_mcp_client] EOD snapshot returned empty close for 30827865_MTAA. Trying intraday_snapshot.
+2026-06-21 09:13:22,247 [WARNING] [six_mcp_client] No price found for listing 30827865_MTAA (EOD and Intraday returned empty).
+2026-06-21 09:13:22,248 [INFO] [six_mcp_client] EOD snapshot returned empty close for 42119868_XAMS. Trying intraday_snapshot.
+2026-06-21 09:13:22,248 [WARNING] [six_mcp_client] No price found for listing 42119868_XAMS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,249 [INFO] [six_mcp_client] EOD snapshot returned empty close for 11730015_XETR. Trying intraday_snapshot.
+2026-06-21 09:13:22,249 [WARNING] [six_mcp_client] No price found for listing 11730015_XETR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,250 [INFO] [six_mcp_client] EOD snapshot returned empty close for 39723196_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,251 [WARNING] [six_mcp_client] No price found for listing 39723196_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,252 [INFO] [six_mcp_client] EOD snapshot returned empty close for 199805_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,252 [WARNING] [six_mcp_client] No price found for listing 199805_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,253 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1102899_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,253 [WARNING] [six_mcp_client] No price found for listing 1102899_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,254 [INFO] [six_mcp_client] EOD snapshot returned empty close for 724641_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,254 [WARNING] [six_mcp_client] No price found for listing 724641_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,255 [INFO] [six_mcp_client] EOD snapshot returned empty close for 3109814_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,256 [WARNING] [six_mcp_client] No price found for listing 3109814_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,256 [INFO] [six_mcp_client] EOD snapshot returned empty close for 42826115_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,257 [WARNING] [six_mcp_client] No price found for listing 42826115_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,362 [WARNING] [six_mcp_client] SIX_MCP_TOKEN not configured or using placeholder. Live data calls will fallback.
+2026-06-21 09:13:22,363 [INFO] [six_mcp_client] Fetching live price for listing: 24476758_XSWX
+2026-06-21 09:13:22,364 [INFO] [six_mcp_client] Fetching live price for listing: 1222171_XSWX
+2026-06-21 09:13:22,365 [INFO] [six_mcp_client] Fetching live price for listing: 41879292_XSWX
+2026-06-21 09:13:22,365 [INFO] [six_mcp_client] Fetching live price for listing: 2575132_XSWX
+2026-06-21 09:13:22,366 [INFO] [six_mcp_client] Fetching live price for listing: 1384101_XSWX
+2026-06-21 09:13:22,366 [INFO] [six_mcp_client] Fetching live price for listing: 2460882_XSWX
+2026-06-21 09:13:22,367 [INFO] [six_mcp_client] Fetching live price for listing: 117544866_XSWX
+2026-06-21 09:13:22,367 [INFO] [six_mcp_client] Fetching live price for listing: 31186490_XSWX
+2026-06-21 09:13:22,368 [INFO] [six_mcp_client] Fetching live price for listing: 132844149_XNAS
+2026-06-21 09:13:22,369 [INFO] [six_mcp_client] Fetching live price for listing: 36244719_XNAS
+2026-06-21 09:13:22,369 [INFO] [six_mcp_client] Fetching live price for listing: 951692_XNAS
+2026-06-21 09:13:22,370 [INFO] [six_mcp_client] Fetching live price for listing: 908440_XNAS
+2026-06-21 09:13:22,371 [INFO] [six_mcp_client] Fetching live price for listing: 29798540_XNAS
+2026-06-21 09:13:22,371 [INFO] [six_mcp_client] Fetching live price for listing: 645156_XNAS
+2026-06-21 09:13:22,372 [INFO] [six_mcp_client] Fetching live price for listing: 947556_XNYS
+2026-06-21 09:13:22,373 [INFO] [six_mcp_client] Fetching live price for listing: 14917609_XNAS
+2026-06-21 09:13:22,373 [INFO] [six_mcp_client] Fetching live price for listing: 41112361_XNAS
+2026-06-21 09:13:22,374 [INFO] [six_mcp_client] Fetching live price for listing: 11448018_XNAS
+2026-06-21 09:13:22,375 [INFO] [six_mcp_client] Fetching live price for listing: 1413346_XNAS
+2026-06-21 09:13:22,375 [INFO] [six_mcp_client] Fetching live price for listing: 1755645_XNYS
+2026-06-21 09:13:22,376 [INFO] [six_mcp_client] Fetching live price for listing: 903472_XNAS
+2026-06-21 09:13:22,376 [INFO] [six_mcp_client] Fetching live price for listing: 979428_XNYS
+2026-06-21 09:13:22,377 [INFO] [six_mcp_client] Fetching live price for listing: 18868154_XNYS
+2026-06-21 09:13:22,378 [INFO] [six_mcp_client] Fetching live price for listing: 40656108_XNAS
+2026-06-21 09:13:22,379 [INFO] [six_mcp_client] Fetching live price for listing: 964930_XNAS
+2026-06-21 09:13:22,379 [INFO] [six_mcp_client] Fetching live price for listing: 941595_XNAS
+2026-06-21 09:13:22,380 [INFO] [six_mcp_client] Fetching live price for listing: 60141_XNAS
+2026-06-21 09:13:22,380 [INFO] [six_mcp_client] Fetching live price for listing: 47459333_XNYS
+2026-06-21 09:13:22,381 [INFO] [six_mcp_client] Fetching live price for listing: 32303352_XNYS
+2026-06-21 09:13:22,382 [INFO] [six_mcp_client] Fetching live price for listing: 47976949_XNAS
+2026-06-21 09:13:22,382 [INFO] [six_mcp_client] Fetching live price for listing: 18379378_XNAS
+2026-06-21 09:13:22,383 [INFO] [six_mcp_client] Fetching live price for listing: 24122208_XSWX
+2026-06-21 09:13:22,384 [INFO] [six_mcp_client] Fetching live price for listing: 56799254_XNYS
+2026-06-21 09:13:22,384 [INFO] [six_mcp_client] Fetching live price for listing: 49718937_XNAS
+2026-06-21 09:13:22,385 [INFO] [six_mcp_client] Fetching live price for listing: 19531091_XAMS
+2026-06-21 09:13:22,385 [INFO] [six_mcp_client] Fetching live price for listing: 345952_XETR
+2026-06-21 09:13:22,387 [INFO] [six_mcp_client] Fetching live price for listing: 129508879_XCSE
+2026-06-21 09:13:22,387 [INFO] [six_mcp_client] Fetching live price for listing: 507170_XPAR
+2026-06-21 09:13:22,388 [INFO] [six_mcp_client] Fetching live price for listing: 40769307_XNYS
+2026-06-21 09:13:22,389 [INFO] [six_mcp_client] Fetching live price for listing: 509120_XPAR
+2026-06-21 09:13:22,389 [INFO] [six_mcp_client] Fetching live price for listing: 30827865_MTAA
+2026-06-21 09:13:22,390 [INFO] [six_mcp_client] Fetching live price for listing: 42119868_XAMS
+2026-06-21 09:13:22,391 [INFO] [six_mcp_client] Fetching live price for listing: 11730015_XETR
+2026-06-21 09:13:22,391 [INFO] [six_mcp_client] Fetching live price for listing: 39723196_XNAS
+2026-06-21 09:13:22,392 [INFO] [six_mcp_client] Fetching live price for listing: 199805_XNYS
+2026-06-21 09:13:22,393 [INFO] [six_mcp_client] Fetching live price for listing: 1102899_XNAS
+2026-06-21 09:13:22,394 [INFO] [six_mcp_client] Fetching live price for listing: 724641_XNYS
+2026-06-21 09:13:22,394 [INFO] [six_mcp_client] Fetching live price for listing: 3109814_XNAS
+2026-06-21 09:13:22,395 [INFO] [six_mcp_client] Fetching live price for listing: 42826115_XNAS
+2026-06-21 09:13:22,396 [INFO] [six_mcp_client] EOD snapshot returned empty close for 24476758_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,397 [WARNING] [six_mcp_client] No price found for listing 24476758_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,398 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1222171_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,398 [WARNING] [six_mcp_client] No price found for listing 1222171_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,399 [INFO] [six_mcp_client] EOD snapshot returned empty close for 41879292_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,400 [WARNING] [six_mcp_client] No price found for listing 41879292_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,400 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2575132_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,401 [WARNING] [six_mcp_client] No price found for listing 2575132_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,402 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1384101_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,403 [WARNING] [six_mcp_client] No price found for listing 1384101_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,403 [INFO] [six_mcp_client] EOD snapshot returned empty close for 2460882_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,404 [WARNING] [six_mcp_client] No price found for listing 2460882_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,405 [INFO] [six_mcp_client] EOD snapshot returned empty close for 117544866_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,405 [WARNING] [six_mcp_client] No price found for listing 117544866_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,406 [INFO] [six_mcp_client] EOD snapshot returned empty close for 31186490_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,407 [WARNING] [six_mcp_client] No price found for listing 31186490_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,408 [INFO] [six_mcp_client] EOD snapshot returned empty close for 132844149_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,408 [WARNING] [six_mcp_client] No price found for listing 132844149_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,409 [INFO] [six_mcp_client] EOD snapshot returned empty close for 36244719_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,410 [WARNING] [six_mcp_client] No price found for listing 36244719_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,410 [INFO] [six_mcp_client] EOD snapshot returned empty close for 951692_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,411 [WARNING] [six_mcp_client] No price found for listing 951692_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,411 [INFO] [six_mcp_client] EOD snapshot returned empty close for 908440_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,412 [WARNING] [six_mcp_client] No price found for listing 908440_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,412 [INFO] [six_mcp_client] EOD snapshot returned empty close for 29798540_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,413 [WARNING] [six_mcp_client] No price found for listing 29798540_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,413 [INFO] [six_mcp_client] EOD snapshot returned empty close for 645156_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,414 [WARNING] [six_mcp_client] No price found for listing 645156_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,414 [INFO] [six_mcp_client] EOD snapshot returned empty close for 947556_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,415 [WARNING] [six_mcp_client] No price found for listing 947556_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,416 [INFO] [six_mcp_client] EOD snapshot returned empty close for 14917609_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,417 [WARNING] [six_mcp_client] No price found for listing 14917609_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,418 [INFO] [six_mcp_client] EOD snapshot returned empty close for 41112361_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,418 [WARNING] [six_mcp_client] No price found for listing 41112361_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,419 [INFO] [six_mcp_client] EOD snapshot returned empty close for 11448018_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,419 [WARNING] [six_mcp_client] No price found for listing 11448018_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,420 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1413346_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,421 [WARNING] [six_mcp_client] No price found for listing 1413346_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,422 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1755645_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,422 [WARNING] [six_mcp_client] No price found for listing 1755645_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,423 [INFO] [six_mcp_client] EOD snapshot returned empty close for 903472_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,424 [WARNING] [six_mcp_client] No price found for listing 903472_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,424 [INFO] [six_mcp_client] EOD snapshot returned empty close for 979428_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,425 [WARNING] [six_mcp_client] No price found for listing 979428_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,426 [INFO] [six_mcp_client] EOD snapshot returned empty close for 18868154_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,426 [WARNING] [six_mcp_client] No price found for listing 18868154_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,427 [INFO] [six_mcp_client] EOD snapshot returned empty close for 40656108_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,428 [WARNING] [six_mcp_client] No price found for listing 40656108_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,428 [INFO] [six_mcp_client] EOD snapshot returned empty close for 964930_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,429 [WARNING] [six_mcp_client] No price found for listing 964930_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,430 [INFO] [six_mcp_client] EOD snapshot returned empty close for 941595_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,430 [WARNING] [six_mcp_client] No price found for listing 941595_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,431 [INFO] [six_mcp_client] EOD snapshot returned empty close for 60141_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,431 [WARNING] [six_mcp_client] No price found for listing 60141_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,432 [INFO] [six_mcp_client] EOD snapshot returned empty close for 47459333_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,432 [WARNING] [six_mcp_client] No price found for listing 47459333_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,433 [INFO] [six_mcp_client] EOD snapshot returned empty close for 32303352_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,433 [WARNING] [six_mcp_client] No price found for listing 32303352_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,434 [INFO] [six_mcp_client] EOD snapshot returned empty close for 47976949_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,435 [WARNING] [six_mcp_client] No price found for listing 47976949_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,435 [INFO] [six_mcp_client] EOD snapshot returned empty close for 18379378_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,436 [WARNING] [six_mcp_client] No price found for listing 18379378_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,436 [INFO] [six_mcp_client] EOD snapshot returned empty close for 24122208_XSWX. Trying intraday_snapshot.
+2026-06-21 09:13:22,437 [WARNING] [six_mcp_client] No price found for listing 24122208_XSWX (EOD and Intraday returned empty).
+2026-06-21 09:13:22,437 [INFO] [six_mcp_client] EOD snapshot returned empty close for 56799254_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,438 [WARNING] [six_mcp_client] No price found for listing 56799254_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,438 [INFO] [six_mcp_client] EOD snapshot returned empty close for 49718937_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,439 [WARNING] [six_mcp_client] No price found for listing 49718937_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,440 [INFO] [six_mcp_client] EOD snapshot returned empty close for 19531091_XAMS. Trying intraday_snapshot.
+2026-06-21 09:13:22,441 [WARNING] [six_mcp_client] No price found for listing 19531091_XAMS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,442 [INFO] [six_mcp_client] EOD snapshot returned empty close for 345952_XETR. Trying intraday_snapshot.
+2026-06-21 09:13:22,443 [WARNING] [six_mcp_client] No price found for listing 345952_XETR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,444 [INFO] [six_mcp_client] EOD snapshot returned empty close for 129508879_XCSE. Trying intraday_snapshot.
+2026-06-21 09:13:22,444 [WARNING] [six_mcp_client] No price found for listing 129508879_XCSE (EOD and Intraday returned empty).
+2026-06-21 09:13:22,445 [INFO] [six_mcp_client] EOD snapshot returned empty close for 507170_XPAR. Trying intraday_snapshot.
+2026-06-21 09:13:22,446 [WARNING] [six_mcp_client] No price found for listing 507170_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,447 [INFO] [six_mcp_client] EOD snapshot returned empty close for 40769307_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,448 [WARNING] [six_mcp_client] No price found for listing 40769307_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,448 [INFO] [six_mcp_client] EOD snapshot returned empty close for 509120_XPAR. Trying intraday_snapshot.
+2026-06-21 09:13:22,449 [WARNING] [six_mcp_client] No price found for listing 509120_XPAR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,450 [INFO] [six_mcp_client] EOD snapshot returned empty close for 30827865_MTAA. Trying intraday_snapshot.
+2026-06-21 09:13:22,451 [WARNING] [six_mcp_client] No price found for listing 30827865_MTAA (EOD and Intraday returned empty).
+2026-06-21 09:13:22,452 [INFO] [six_mcp_client] EOD snapshot returned empty close for 42119868_XAMS. Trying intraday_snapshot.
+2026-06-21 09:13:22,452 [WARNING] [six_mcp_client] No price found for listing 42119868_XAMS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,453 [INFO] [six_mcp_client] EOD snapshot returned empty close for 11730015_XETR. Trying intraday_snapshot.
+2026-06-21 09:13:22,454 [WARNING] [six_mcp_client] No price found for listing 11730015_XETR (EOD and Intraday returned empty).
+2026-06-21 09:13:22,455 [INFO] [six_mcp_client] EOD snapshot returned empty close for 39723196_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,455 [WARNING] [six_mcp_client] No price found for listing 39723196_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,456 [INFO] [six_mcp_client] EOD snapshot returned empty close for 199805_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,457 [WARNING] [six_mcp_client] No price found for listing 199805_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,458 [INFO] [six_mcp_client] EOD snapshot returned empty close for 1102899_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,458 [WARNING] [six_mcp_client] No price found for listing 1102899_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,459 [INFO] [six_mcp_client] EOD snapshot returned empty close for 724641_XNYS. Trying intraday_snapshot.
+2026-06-21 09:13:22,460 [WARNING] [six_mcp_client] No price found for listing 724641_XNYS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,460 [INFO] [six_mcp_client] EOD snapshot returned empty close for 3109814_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,461 [WARNING] [six_mcp_client] No price found for listing 3109814_XNAS (EOD and Intraday returned empty).
+2026-06-21 09:13:22,462 [INFO] [six_mcp_client] EOD snapshot returned empty close for 42826115_XNAS. Trying intraday_snapshot.
+2026-06-21 09:13:22,463 [WARNING] [six_mcp_client] No price found for listing 42826115_XNAS (EOD and Intraday returned empty).

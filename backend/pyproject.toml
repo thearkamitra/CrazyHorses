@@ -14,7 +14,11 @@ dependencies = [
     "openpyxl",
     "soundfile",
     "sqlalchemy",
-    "fastmcp"
+    "fastmcp",
+    "httpx",
+    "python-dotenv",
+    "openai",
+    "qdrant-client>=1.7.0"
 ]
 
 [build-system]
